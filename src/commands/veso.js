@@ -275,7 +275,7 @@ async function prizes(interaction) {
 
   const embed = new EmbedBuilder()
     .setColor(colors.primary)
-    .setTitle('🎰 Xổ số Wiki Chan')
+    .setTitle('🎰 Xổ số An Giang')
     .setDescription(
       `Mỗi vé gồm **${cfg.pick} số** từ **1 đến ${cfg.maxNumber}**. Xổ số dùng chung cho mọi server.\n` +
         `⏰ Xổ lúc **${scheduleLabel()}** (giờ Việt Nam)\n` +
