@@ -1,6 +1,7 @@
 require('dotenv').config();
 const { startLoanSweeper } = require('./utils/loans');
 const { startCompanySweeper } = require('./utils/company');
+const { startLotterySweeper } = require('./utils/lottery');
 const { Client, GatewayIntentBits, Collection } = require('discord.js');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -45,6 +46,7 @@ async function main() {
   await client.login(process.env.DISCORD_TOKEN);  
   startLoanSweeper(client);
   startCompanySweeper(client);
+  startLotterySweeper(client);
 }
 
 main().catch((err) => {
