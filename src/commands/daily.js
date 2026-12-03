@@ -1,13 +1,12 @@
-const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
 const User = require('../models/User');
-const { daily, colors, currency } = require('../config');
+const { daily, currency } = require('../config');
 const { getOrCreateUser } = require('../utils/users');
 const { formatCoin, formatDuration } = require('../utils/format');
+const { card, replyCard, replyNotice } = require('../utils/ui');
 
 module.exports = {
-  data: new SlashCommandBuilder()
-    .setName('daily')
-    .setDescription(`Nhận ${currency.name} miễn phí mỗi ngày`),
+  data: new SlashCommandBuilder().setName('daily').setDescription(`Nhận ${currency.name} miễn phí mỗi ngày`),
 
   async execute(interaction) {
     const user = await getOrCreateUser(interaction.user);
@@ -17,13 +16,10 @@ module.exports = {
     // Chưa đủ 24 giờ
     if (last && now - last < daily.cooldownMs) {
       const remaining = daily.cooldownMs - (now - last);
-      const embed = new EmbedBuilder()
-        .setColor(colors.warning)
-        .setTitle('⏳ Chưa đến giờ nhận thưởng')
-        .setDescription(
-          `Wiki Chan đã phát quà cho bạn rồi nè.\nHãy quay lại sau **${formatDuration(remaining)}** nhé!`
-        );
-      return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+      return replyNotice(interaction, 'warning', 'Wiki Chan đã phát quà cho bạn rồi nè. Hãy quay lại sau nhé!', {
+        title: '⏳ Chưa đến giờ nhận thưởng',
+        fields: [{ name: 'Còn lại', value: formatDuration(remaining), inline: true }],
+      });
     }
 
     // Tính chuỗi ngày liên tiếp
@@ -44,25 +40,23 @@ module.exports = {
     );
 
     if (!updated) {
-      return interaction.reply({
-        content: 'Có gì đó chưa ổn, bạn thử lại sau vài giây nhé!',
-        flags: MessageFlags.Ephemeral,
-      });
+      return replyNotice(interaction, 'error', 'Có gì đó chưa ổn, bạn thử lại sau vài giây nhé!', { ephemeral: true });
     }
 
-    const embed = new EmbedBuilder()
-      .setColor(colors.primary)
-      .setTitle('🎁 Quà hằng ngày từ Wiki Chan')
-      .setThumbnail(interaction.user.displayAvatarURL({ size: 128 }))
-      .setDescription(`Bạn nhận được ${formatCoin(reward)}!`)
-      .addFields(
-        { name: 'Thưởng cơ bản', value: formatCoin(daily.baseReward), inline: true },
-        { name: 'Thưởng chuỗi', value: formatCoin(bonus), inline: true },
-        { name: '🔥 Chuỗi ngày', value: `**${streak}** ngày`, inline: true },
-        { name: 'Số dư hiện tại', value: formatCoin(updated.balance) }
-      )
-      .setFooter({ text: 'Quay lại sau 24 giờ để giữ chuỗi nhé!' });
-
-    return interaction.reply({ embeds: [embed] });
+    return replyCard(
+      interaction,
+      card('info', {
+        title: '🎁 Quà hằng ngày từ Wiki Chan',
+        thumbnail: interaction.user.displayAvatarURL({ size: 128 }),
+        description: `Bạn nhận được ${formatCoin(reward)}!`,
+        fields: [
+          { name: 'Thưởng cơ bản', value: formatCoin(daily.baseReward), inline: true },
+          { name: 'Thưởng chuỗi', value: formatCoin(bonus), inline: true },
+          { name: '🔥 Chuỗi ngày', value: `**${streak}** ngày`, inline: true },
+          { name: 'Số dư hiện tại', value: formatCoin(updated.balance) },
+        ],
+        footer: 'Quay lại sau 24 giờ để giữ chuỗi nhé!',
+      })
+    );
   },
 };

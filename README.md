@@ -60,6 +60,30 @@ lottery: {
 }
 ```
 
+## Giao diện tin nhắn
+
+Mọi tin nhắn của bot (kể cả tin nhắn riêng và thông báo lỗi) đều là **thẻ embed**, không dùng tin nhắn văn bản thường. Dữ liệu nhiều dòng (bảng xếp hạng, khoản vay, lịch sử bill, lịch sử xổ số, cơ cấu giải thưởng…) được xếp thành **bảng căn cột** trong code block, vì Discord không hiển thị bảng markdown.
+
+Bộ dựng giao diện chung nằm ở `src/utils/ui.js`:
+
+| Hàm | Công dụng |
+|---|---|
+| `card(kind, { title, description, fields, footer, author, thumbnail })` | Thẻ embed chuẩn, `kind` là `info` / `success` / `warning` / `error` |
+| `notice(kind, text, { title, fields, footer })` | Thẻ thông báo ngắn: lỗi, hết cooldown, chưa đủ tiền… |
+| `table(headers, rows, align)` | Bảng căn cột đặt trong code block (`align[i] = 'right'` để căn phải) |
+| `truncate(text, max)` | Cắt chuỗi cho vừa ô của bảng |
+| `replyCard` / `editCard` / `followUpCard` | Gửi thẻ embed qua `reply`, `editReply`, `followUp` |
+| `replyNotice` / `editNotice` / `followUpNotice` | Gửi thẻ thông báo ngắn |
+
+```js
+const { card, table, replyCard } = require('../utils/ui');
+
+return replyCard(interaction, card('info', {
+  title: '👑 Top 10 người giàu nhất',
+  description: table(['Hạng', 'Người chơi', 'Số dư'], rows, ['right', 'left', 'right']),
+}));
+```
+
 ## Đưa lên GitHub
 
 1. Tạo repo mới, ví dụ `wiki-chan-bot`.
@@ -100,4 +124,4 @@ public/                  trang web đã build
 
 ## Thêm lệnh mới
 
-Tạo file trong `src/commands/`, xuất ra `{ data, execute }` giống `daily.js`. Khởi động lại bot là lệnh tự được đăng ký.
+Tạo file trong `src/commands/`, xuất ra `{ data, execute }` giống `daily.js`. Khởi động lại bot là lệnh tự được đăng ký. Trả lời người chơi bằng `src/utils/ui.js` (xem mục **Giao diện tin nhắn**), không dùng `interaction.reply('văn bản')`.

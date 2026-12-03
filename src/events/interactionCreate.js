@@ -1,4 +1,5 @@
 const { Events, MessageFlags } = require('discord.js');
+const { notice } = require('../utils/ui');
 
 module.exports = {
   name: Events.InteractionCreate,
@@ -13,12 +14,15 @@ module.exports = {
     } catch (error) {
       console.error(`[Lệnh /${interaction.commandName}] Lỗi:`, error);
 
-      const message = { content: 'Ôi, Wiki Chan gặp lỗi rồi 😢 Bạn thử lại sau nhé!', flags: MessageFlags.Ephemeral };
+      const payload = {
+        embeds: [notice('error', 'Ôi, Wiki Chan gặp lỗi rồi 😢 Bạn thử lại sau nhé!')],
+        flags: MessageFlags.Ephemeral,
+      };
       try {
         if (interaction.deferred || interaction.replied) {
-          await interaction.followUp(message);
+          await interaction.followUp(payload);
         } else {
-          await interaction.reply(message);
+          await interaction.reply(payload);
         }
       } catch (e) {
         console.error('[Lệnh] Không thể gửi thông báo lỗi:', e.message);
