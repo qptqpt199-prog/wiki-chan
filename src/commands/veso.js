@@ -311,7 +311,7 @@ async function prizes(interaction) {
         {
           name: 'Lưu ý',
           value: [
-            '• Sau mỗi lần xổ, Wiki Chan nhắn riêng cho tất cả người chơi dãy số trúng thưởng.',
+            '• Sau mỗi lần xổ, Wiki Chan nhắn riêng cho những người đã mua vé kỳ đó dãy số trúng thưởng.',
             '• Trúng giải được cộng thẳng vào ví và Wiki Chan nhắn riêng cho bạn.',
             cfg.jackpotSplit ? '• Nếu có nhiều vé cùng trúng Jackpot thì chia đều giải đó.' : '• Mỗi vé trúng Jackpot nhận trọn giải.',
           ].join('\n'),
@@ -368,12 +368,12 @@ async function forceDraw(interaction) {
     );
   }
 
-  // Gửi thông báo cho tất cả người chơi rồi báo lại cho người vừa bấm lệnh
+  // Gửi thông báo cho những người đã mua vé rồi báo lại cho người vừa bấm lệnh
   const report = await notifyPlayers(interaction.client, round);
   const embed = await buildResultEmbed(round);
   embed.addFields({
     name: 'Đã gửi thông báo',
-    value: `${report.sent}/${report.total} người chơi${report.failed ? ` (${report.failed} người đang chặn tin nhắn riêng)` : ''}`,
+    value: `${report.sent}/${report.total} người mua vé${report.failed ? ` (${report.failed} người đang chặn tin nhắn riêng)` : ''}`,
   });
   return interaction.editReply({ embeds: [embed] });
 }

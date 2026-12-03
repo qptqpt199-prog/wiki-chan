@@ -34,7 +34,7 @@ Mỗi vé gồm 6 số từ 1 đến 45 (giống Vietlott Mega 6/45), giá 500 W
 | 🥈 Giải nhì | 4 | 15.000 WCC |
 | 🥉 Giải ba | 3 | 1.500 WCC |
 
-**Giờ xổ:** 16:00 mỗi ngày (giờ Việt Nam). Bot tự xổ, trả thưởng vào ví, rồi nhắn riêng cho tất cả người chơi dãy số trúng thưởng và lần xổ thứ mấy. Người trúng giải được nhắn riêng thêm về giải thưởng.
+**Giờ xổ:** 16:00 mỗi ngày (giờ Việt Nam). Bot tự xổ, trả thưởng vào ví, rồi nhắn riêng cho những người đã mua vé của kỳ đó dãy số trúng thưởng và lần xổ thứ mấy. Người trúng giải được nhắn riêng thêm về giải thưởng.
 
 | Lệnh | Ý nghĩa |
 |---|---|
@@ -55,7 +55,7 @@ Chỉnh giờ xổ, giá vé, giải thưởng và đối tượng nhận thông
 lottery: {
   drawHours: [16],            // 16:00 mỗi ngày. Xổ mỗi 4 tiếng: [0, 4, 8, 12, 16, 20]
   ticketPrice: 500,
-  notifyAudience: 'all',      // 'all' = mọi người chơi, 'buyers' = chỉ người mua vé kỳ đó
+  notifyAudience: 'buyers',   // 'buyers' = chỉ người đã mua vé kỳ đó, 'all' = mọi người chơi
   prizes: [ /* ... */ ],
 }
 ```
