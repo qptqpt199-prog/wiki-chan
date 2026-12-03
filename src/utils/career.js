@@ -289,7 +289,8 @@ async function applyJob(discordUser, job) {
   }
 
   const balance = await User.findOne({ userId });
-  if (!balance || balance.balance < job.fee) {
+  // Phí hồ sơ = 0 thì không cần kiểm tra số dư (miễn phí nộp)
+  if (job.fee > 0 && (!balance || balance.balance < job.fee)) {
     return {
       ok: false,
       title: '💸 Không đủ phí hồ sơ',
