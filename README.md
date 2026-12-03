@@ -87,18 +87,21 @@ KJT công bố đơn tuyển từ các công ty đối tác. Mỗi việc có lo
 
 ### Công ty đối tác (≥10, do KJT quảng bá)
 
-1. 🌾 Lúa Gạo Miền Tây — Nông sản
-2. 🐟 Thủy Sản Hạ Thái — Chế biến thủy sản
-3. 🧵 Dệt May Châu Đốc — Dệt may
-4. ☕ Cà Phê Phố Cổ — Đồ uống
-5. 🏗️ Xây Dựng Cầu Vàm Cống — Xây dựng
-6. 🏦 Ngân Hàng Đồng Bằng — Tài chính
-7. 🏥 Bệnh Viện Tâm An — Y tế
-8. 🏫 Trường Liên Cấp Mùa Xuân — Giáo dục
-9. 💻 Công Nghệ Sông Hậu — Phần mềm
-10. 🚢 Vận Tải Đường Sông Cửu Long — Logistics
-11. 🏨 Khách Sạn Bảy Núi — Du lịch
-12. 📺 Điện Máy Tây Đô — Bán lẻ
+1. 🌾 Lúa Gạo VinaRice (tập đoàn VinaFTY) — Nông sản
+2. 🐟 JinFPS (tập đoàn VinaFTY) — Chế biến thủy sản
+3. 🧵 Tập Đoàn Công Nghiệp Thủ Công Tây Tạng — Dệt may
+4. ☕ CFFood (tập đoàn VinaFTY) — Đồ uống
+5. 🏗️ Tập đoàn xây dựng Thạnh Thế — Xây dựng
+6. 🏦 BankVina — Tài chính
+7. 🏥 Bệnh Viện Dương 1 (số la mã) — Y tế
+8. 🏫 Trường liên cấp Bình Thành Tây Lạc — Giáo dục
+9. 💻 Tập đoàn đa quốc gia FPC — Chi nhánh Khu công nghiệp công nghệ cao FPC — Phần mềm
+10. 🚢 Vận Tải Công minh — Logistics
+11. 🏨 Mường Thanh — Du lịch
+12. 📺 Điện máy Hồng hà — Bán lẻ
+13. 🏪 Công ty LLK (công ty vô danh) — Bán lẻ
+
+**Công việc ngắn hạn không yêu cầu bằng cấp** (phù hợp người chưa có tiền học bằng): Dệt mai thủ công nghiệp gian gian, Bắt óc vít linh kiện (FPC), Thu ngân (LLK), Thủ kho gạo, Đóng lốp thủy sản, Shipper giao hàng, Nhân viên kho vật tư, Lái tải nội bộ, Nhân viên đậu phòng, Nhân viên giao hàng, Nhân viên kho hàng. Mọi công việc này miễn phí hồ sơ và không yêu cầu bằng cấp.
 
 ## Giao diện tin nhắn
 

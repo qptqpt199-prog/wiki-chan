@@ -122,9 +122,10 @@ const freelanceSalary = (job, profile) => Math.max(1, Math.round(salaryOf(job, p
 /** Những điều còn thiếu để ứng tuyển (mảng rỗng = đủ điều kiện) */
 function checkApply(profile, job) {
   const problems = [];
-  const degree = DEGREE_BY_KEY.get(job.degree);
 
-  if (!hasDegree(profile, job.degree)) {
+  // Việc không yêu cầu bằng (degree = null) thì bỏ qua kiểm tra bằng cấp
+  if (job.degree && !hasDegree(profile, job.degree)) {
+    const degree = DEGREE_BY_KEY.get(job.degree);
     problems.push(`Chưa có bằng **${degree?.name || job.degree}** — học bằng \`/hoc\` rồi thi bằng \`/thi\`.`);
   }
   if ((profile?.shifts || 0) < job.exp) {
@@ -477,7 +478,7 @@ function formatDurationMs(ms) {
 }
 
 const degreeName = (key) => DEGREE_BY_KEY.get(key)?.name || key;
-const degreeShort = (key) => DEGREE_BY_KEY.get(key)?.short || key;
+const degreeShort = (key) => (key ? DEGREE_BY_KEY.get(key)?.short || key : 'Không');
 const companyOf = (job) => COMPANY_BY_KEY.get(job.company);
 const companyName = (job) => companyOf(job)?.name || job.company;
 
@@ -517,7 +518,7 @@ function jobDetailEmbed(job, profile) {
     { name: 'Thời hạn', value: `${termLabel(job)} (${job.termDays} ngày)`, inline: true },
     { name: 'Lương mỗi ca', value: formatCoin(salary), inline: true },
     { name: 'Thưởng hoàn thành', value: `${formatCoin(job.bonus)} (tối thiểu ${minShiftsOf(job)} ca)`, inline: true },
-    { name: 'Bằng yêu cầu', value: degreeName(job.degree), inline: true },
+    { name: 'Bằng yêu cầu', value: job.degree ? degreeName(job.degree) : 'Không yêu cầu', inline: true },
     { name: 'Kinh nghiệm', value: `${formatNumber(job.exp)} ca`, inline: true },
     { name: 'Phí hồ sơ KJT', value: job.fee > 0 ? formatCoin(job.fee) : 'Miễn phí', inline: true },
   ];
