@@ -1,11 +1,12 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
 const User = require('../models/User');
 const Company = require('../models/Company');
-const { colors, company: cfg } = require('../config');
+const { company: cfg } = require('../config');
 const { getOrCreateUser } = require('../utils/users');
 const { formatCoin } = require('../utils/format');
 const { checkCooldown } = require('../utils/cooldown');
 const { settleCompany, levelOf, upgradeCost, calcStats, dayKey } = require('../utils/company');
+const { card, editCard, editNotice } = require('../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -24,21 +25,25 @@ module.exports = {
     const userId = interaction.user.id;
 
     const wait = checkCooldown('nangcapkn', userId, cfg.cooldownMs);
-    if (wait > 0) return interaction.editReply(`Từ từ thôi! Chờ ${Math.ceil(wait / 1000)} giây nữa nhé ⏳`);
+    if (wait > 0) {
+      return editNotice(interaction, 'warning', `Chờ ${Math.ceil(wait / 1000)} giây nữa nhé.`, { title: '⏳ Từ từ thôi!' });
+    }
 
     // Tính doanh thu/bill đến hiện tại trước khi đổi chỉ số
     await settleCompany(interaction.client, userId);
 
     const key = interaction.options.getString('thuoc_tinh');
     const up = cfg.upgrades.find((u) => u.key === key);
-    if (!up) return interaction.editReply('Thuộc tính không hợp lệ.');
+    if (!up) return editNotice(interaction, 'error', 'Thuộc tính không hợp lệ.');
 
     const company = await Company.findOne({ userId, status: 'active' });
-    if (!company) return interaction.editReply('Bạn chưa có công ty. Dùng `/kn` để khởi nghiệp nhé!');
+    if (!company) return editNotice(interaction, 'error', 'Bạn chưa có công ty. Dùng `/kn` để khởi nghiệp nhé!');
 
     const level = levelOf(company, key);
     if (level >= cfg.maxLevel) {
-      return interaction.editReply(`${up.emoji} ${up.name} đã đạt cấp tối đa (${cfg.maxLevel}) rồi!`);
+      return editNotice(interaction, 'warning', `${up.emoji} ${up.name} đã đạt cấp tối đa (${cfg.maxLevel}) rồi!`, {
+        title: 'Đã đạt cấp tối đa',
+      });
     }
 
     const cost = upgradeCost(company, level);
@@ -49,8 +54,18 @@ module.exports = {
     );
     if (!paid) {
       const u = await getOrCreateUser(interaction.user);
-      return interaction.editReply(
-        `Nâng ${up.emoji} ${up.name} lên cấp ${level + 1} cần ${formatCoin(cost)}, ví bạn đang có ${formatCoin(u.balance)}.`
+      return editNotice(
+        interaction,
+        'error',
+        `Nâng ${up.emoji} ${up.name} lên cấp ${level + 1} cần ${formatCoin(cost)}, ví bạn đang có ${formatCoin(u.balance)}.`,
+        {
+          title: '💸 Không đủ tiền',
+          fields: [
+            { name: 'Chi phí', value: formatCoin(cost), inline: true },
+            { name: 'Ví hiện có', value: formatCoin(u.balance), inline: true },
+            { name: 'Còn thiếu', value: formatCoin(Math.max(0, cost - u.balance)), inline: true },
+          ],
+        }
       );
     }
 
@@ -61,20 +76,23 @@ module.exports = {
     );
     if (res.modifiedCount === 0) {
       await User.updateOne({ userId }, { $inc: { balance: cost } }); // hoàn tiền
-      return interaction.editReply('Công ty vừa thay đổi, bạn thử lại nhé.');
+      return editNotice(interaction, 'error', 'Công ty vừa thay đổi, bạn thử lại nhé.');
     }
 
     const fresh = await Company.findById(company._id);
     const stats = calcStats(fresh);
-    const embed = new EmbedBuilder()
-      .setColor(colors.success)
-      .setTitle(`Nâng cấp ${up.emoji} ${up.name} thành công ⬆️`)
-      .setDescription(`Cấp ${level} → **${level + 1}/${cfg.maxLevel}** (tốn ${formatCoin(cost)}).\n${up.desc}`)
-      .addFields(
-        { name: 'Doanh thu', value: `${formatCoin(Math.round(stats.dailyRevenue))}/ngày`, inline: true },
-        { name: 'Bill', value: `${formatCoin(Math.round(stats.dailyBill))}/ngày`, inline: true }
-      )
-      .setFooter({ text: 'Áp lực cạnh tranh đã được đặt lại về 0' });
-    return interaction.editReply({ embeds: [embed] });
+    return editCard(
+      interaction,
+      card('success', {
+        title: `Nâng cấp ${up.emoji} ${up.name} thành công ⬆️`,
+        description: `Cấp ${level} → **${level + 1}/${cfg.maxLevel}** (tốn ${formatCoin(cost)}).\n${up.desc}`,
+        fields: [
+          { name: 'Doanh thu', value: `${formatCoin(Math.round(stats.dailyRevenue))}/ngày`, inline: true },
+          { name: 'Bill', value: `${formatCoin(Math.round(stats.dailyBill))}/ngày`, inline: true },
+          { name: 'Ví còn lại', value: formatCoin(paid.balance), inline: true },
+        ],
+        footer: 'Áp lực cạnh tranh đã được đặt lại về 0',
+      })
+    );
   },
 };

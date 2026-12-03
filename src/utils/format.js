@@ -24,4 +24,19 @@ function formatDuration(ms) {
   return parts.join(' ');
 }
 
-module.exports = { formatNumber, formatCoin, formatDuration };
+const vnParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Ngày giờ Việt Nam dạng ngắn để xếp vào bảng: "12/12 16:00" */
+function formatDateVN(date) {
+  const p = Object.fromEntries(vnParts.formatToParts(new Date(date)).map((x) => [x.type, x.value]));
+  return `${p.day}/${p.month} ${p.hour}:${p.minute}`;
+}
+
+module.exports = { formatNumber, formatCoin, formatDuration, formatDateVN };

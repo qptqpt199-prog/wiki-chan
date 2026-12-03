@@ -3,6 +3,7 @@ const Company = require('../models/Company');
 const User = require('../models/User');
 const { company: cfg, colors } = require('../config');
 const { formatCoin } = require('./format');
+const { table, truncate } = require('./ui');
 
 const H = 60 * 60 * 1000;
 const DAY = 24 * H;
@@ -123,23 +124,29 @@ function rollEvent(c, day, stats, fraction) {
 }
 
 // ---------- Hiển thị ----------
-function billLine(h) {
-  const [, m, d] = h.day.split('-');
-  const net = h.revenue - h.expenses + h.eventDelta;
-  const ev = h.eventName
-    ? `\n↳ ${h.eventName}${h.eventDelta ? `: ${h.eventDelta >= 0 ? '+' : '-'}${num(Math.abs(h.eventDelta))}` : ''}`
-    : '';
-  return `**${d}/${m}** · Doanh thu +${num(h.revenue)} · Bill -${num(h.expenses)} · Ròng **${net >= 0 ? '+' : '-'}${num(Math.abs(net))}**${ev}`;
+/** Lịch sử bill xếp thành bảng: Ngày | Doanh thu | Bill | Biến cố | Ròng */
+function billTable(history) {
+  const shown = history.slice(-8);
+  const rows = shown.map((h) => {
+    const net = h.revenue - h.expenses + h.eventDelta;
+    return [
+      `${h.day.slice(8, 10)}/${h.day.slice(5, 7)}`,
+      num(h.revenue),
+      num(h.expenses),
+      truncate(h.eventName || '—', 18),
+      `${net >= 0 ? '+' : '-'}${num(Math.abs(net))}`,
+    ];
+  });
+  let out = table(['Ngày', 'Doanh thu', 'Bill', 'Biến cố', 'Ròng'], rows, ['left', 'right', 'right', 'left', 'right']);
+  if (history.length > shown.length) out += `\n...và ${history.length - shown.length} ngày trước đó`;
+  return out;
 }
 
 function billEmbed(entries, balance) {
-  const shown = entries.slice(-8);
-  const lines = shown.map(billLine);
-  if (entries.length > shown.length) lines.unshift(`...và ${entries.length - shown.length} ngày trước đó`);
   return new EmbedBuilder()
     .setColor(balance < 0 ? colors.error : colors.warning)
     .setTitle('Bill công ty 🧾')
-    .setDescription(lines.join('\n'))
+    .setDescription(billTable(entries))
     .addFields({ name: 'Ví hiện tại', value: formatCoin(balance) })
     .setFooter({ text: 'Dùng /nangcapkn để giữ doanh thu cao hơn bill' });
 }
@@ -380,7 +387,7 @@ module.exports = {
   upgradeCost,
   getOpenInfo,
   calcStats,
-  billLine,
+  billTable,
   settleCompany,
   dissolveCompany,
   startCompanySweeper,

@@ -1,10 +1,10 @@
 const {
-  SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags,
+  SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, MessageFlags,
 } = require('discord.js');
 const Company = require('../models/Company');
-const { colors } = require('../config');
 const { formatCoin } = require('../utils/format');
 const { settleCompany, dissolveCompany, calcStats } = require('../utils/company');
+const { card, notice, editCard } = require('../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder().setName('gt').setDescription('Giải thể công ty của bạn'),
@@ -15,7 +15,7 @@ module.exports = {
 
     await settleCompany(interaction.client, userId);
     const c = await Company.findOne({ userId, status: 'active' });
-    if (!c) return interaction.editReply('Bạn không có công ty nào để giải thể.');
+    if (!c) return editCard(interaction, notice('error', 'Bạn không có công ty nào để giải thể.'));
 
     const bill = Math.round(calcStats(c).dailyBill);
     const confirmId = `gt_ok_${interaction.id}`;
@@ -27,12 +27,10 @@ module.exports = {
 
     const msg = await interaction.editReply({
       embeds: [
-        new EmbedBuilder()
-          .setColor(colors.warning)
-          .setTitle('Bạn chắc chắn muốn giải thể? ⚠️')
-          .setDescription(
-            `Công ty sẽ đóng cửa ngay và **không hoàn lại vốn**. Bill hôm nay vẫn tính đủ cả ngày, khoảng ${formatCoin(bill)}, trừ vào ví của bạn.`
-          ),
+        card('warning', {
+          title: 'Bạn chắc chắn muốn giải thể? ⚠️',
+          description: `Công ty sẽ đóng cửa ngay và **không hoàn lại vốn**. Bill hôm nay vẫn tính đủ cả ngày, khoảng ${formatCoin(bill)}, trừ vào ví của bạn.`,
+        }),
       ],
       components: [row],
     });
@@ -45,19 +43,36 @@ module.exports = {
       })
       .catch(() => null);
 
-    if (!btn) return interaction.editReply({ content: 'Hết thời gian, công ty vẫn được giữ nguyên.', embeds: [], components: [] });
-    if (btn.customId === cancelId) return btn.update({ content: 'Đã hủy, công ty vẫn hoạt động 👍', embeds: [], components: [] });
+    if (!btn) {
+      return interaction.editReply({
+        embeds: [notice('warning', 'Hết thời gian, công ty vẫn được giữ nguyên.', { title: '⏰ Đã hủy thao tác' })],
+        components: [],
+      });
+    }
+    if (btn.customId === cancelId) {
+      return btn.update({
+        embeds: [notice('info', 'Đã hủy, công ty vẫn hoạt động 👍', { title: 'Đã hủy' })],
+        components: [],
+      });
+    }
 
     await btn.deferUpdate();
     const result = await dissolveCompany(interaction.client, userId);
     if (!result) {
-      return interaction.editReply({ content: 'Công ty không còn hoạt động, không thể giải thể.', embeds: [], components: [] });
+      return interaction.editReply({
+        embeds: [notice('error', 'Công ty không còn hoạt động, không thể giải thể.')],
+        components: [],
+      });
     }
 
-    const embed = new EmbedBuilder()
-      .setColor(colors.success)
-      .setTitle('Đã giải thể công ty 🏁')
-      .setDescription(`Bill hôm nay ${formatCoin(result.bill)} đã được trừ. Ví hiện tại: ${formatCoin(result.balance)}.\nBạn có thể khởi nghiệp lại bất cứ lúc nào bằng \`/kn\`.`);
-    return interaction.editReply({ embeds: [embed], components: [] });
+    return interaction.editReply({
+      embeds: [
+        card('success', {
+          title: 'Đã giải thể công ty 🏁',
+          description: `Bill hôm nay ${formatCoin(result.bill)} đã được trừ. Ví hiện tại: ${formatCoin(result.balance)}.\nBạn có thể khởi nghiệp lại bất cứ lúc nào bằng \`/kn\`.`,
+        }),
+      ],
+      components: [],
+    });
   },
 };

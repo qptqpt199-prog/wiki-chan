@@ -1,14 +1,11 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
 const User = require('../models/User');
-const { leaderboard, colors, currency } = require('../config');
+const { leaderboard, currency } = require('../config');
 const { formatCoin, formatNumber } = require('../utils/format');
-
-const MEDALS = ['🥇', '🥈', '🥉'];
+const { card, table, truncate, editCard } = require('../utils/ui');
 
 module.exports = {
-  data: new SlashCommandBuilder()
-    .setName('top')
-    .setDescription(`Bảng xếp hạng ${leaderboard.size} người giàu nhất (liên server)`),
+  data: new SlashCommandBuilder().setName('top').setDescription(`Bảng xếp hạng ${leaderboard.size} người giàu nhất (liên server)`),
 
   async execute(interaction) {
     await interaction.deferReply();
@@ -19,19 +16,18 @@ module.exports = {
       .lean();
 
     if (top.length === 0) {
-      return interaction.editReply('Chưa có ai trong bảng xếp hạng. Hãy dùng `/daily` để là người đầu tiên nhé! ✨');
+      return editCard(interaction, 'info', {
+        title: '👑 Bảng xếp hạng còn trống',
+        description: 'Chưa có ai trong bảng xếp hạng. Hãy dùng `/daily` để là người đầu tiên nhé! ✨',
+      });
     }
 
-    const lines = top.map((u, i) => {
-      const medal = MEDALS[i] || `**${i + 1}.**`;
-      return `${medal} **${u.username}** — ${currency.emoji} ${formatNumber(u.balance)}`;
+    const rows = top.map((u, i) => [i + 1, truncate(u.username, 18), formatNumber(u.balance)]);
+    const embed = card('info', {
+      title: `👑 Top ${leaderboard.size} người giàu nhất`,
+      description: table(['Hạng', 'Người chơi', `Số dư (${currency.short})`], rows, ['right', 'left', 'right']),
+      footer: `Tính theo ${currency.name} • Liên server`,
     });
-
-    const embed = new EmbedBuilder()
-      .setColor(colors.primary)
-      .setTitle(`👑 Top ${leaderboard.size} người giàu nhất`)
-      .setDescription(lines.join('\n'))
-      .setFooter({ text: `Tính theo ${currency.name} • Liên server` });
 
     // Nếu người dùng nằm ngoài top, hiện thêm hạng của họ
     const inTop = top.some((u) => u.userId === interaction.user.id);
