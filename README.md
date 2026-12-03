@@ -2,7 +2,7 @@
 
 Bot Discord mini game, tiền tệ **Wiki Chan Coin (WCC)**. Một service Node.js chạy cả bot, API và trang web.
 
-**Lệnh:** `/daily` · `/top` · `/balance` · `/tx` (tung xu) · `/qs` (quay số 3 ô) — cooldown 5 giây · `/veso` (xổ số)
+**Lệnh:** `/daily` · `/top` · `/balance` · `/tx` (tung xu) · `/qs` (quay số 3 ô) — cooldown 5 giây · `/veso` (xổ số) · `/congviec` · `/timviec` · `/lamviec` · `/ungtuyen` · `/hoc` · `/thi` · `/nghiviec` (làm việc)
 
 ## Chạy thử trên máy
 
@@ -59,6 +59,46 @@ lottery: {
   prizes: [ /* ... */ ],
 }
 ```
+
+## Làm việc & Ứng tuyển (/congviec, /timviec, /lamviec, /ungtuyen, /hoc, /thi, /nghiviec)
+
+KJT là trung tâm giới thiệu việc làm, quảng bá đơn tuyển cho các công ty đối tác (tối thiểu 10 công ty, tự đặt tên). Mỗi người chơi có hồ sơ nghề nghiệp: bằng cấp, kinh nghiệm (số ca đã làm), tổng thu nhập.
+
+### Bằng cấp
+
+Có 7 bằng: Tiểu học → THCS → THPT → Cao đẳng → Đại học → Thạc sĩ → Tiến sĩ. Phải học bằng cấp trước (bằng `/hoc`), rồi thi lấy bằng (bằng `/thi`). Mỗi bằng có học phí và lệ phí thi riêng. Một số công việc yêu cầu bằng tối thiểu để ứng tuyển.
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| `/hoc` | Chọn bằng để học một buổi (có cooldown) |
+| `/thi` | Chọn bằng để thi lấy bằng (cần học đủ buổi, trượt quá nhiều lần phải học lại) |
+| `/congviec` | Xem hồ sơ nghề nghiệp: bằng cấp, kinh nghiệm, tổng thu nhập |
+
+### Việc làm
+
+KJT công bố đơn tuyển từ các công ty đối tác. Mỗi việc có loại (ngắn hạn vài tuần / dài hạn tới 1 năm), lương mỗi ca, bằng yêu cầu, kinh nghiệm yêu cầu, phí hồ sơ và thưởng hoàn thành.
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| `/timviec` | Xem danh sách việc làm đang tuyển (tìm kiếm theo tên việc/công ty) |
+| `/lamviec` | Làm việc: nếu chưa có hợp đồng, chọn việc làm ca tự do (lương 50% mức đăng tuyển); nếu đã có hợp đồng, làm ca trong hợp đồng |
+| `/ungtuyen` | Chọn việc để nộp hồ sơ ký hợp đồng (phải đủ bằng và kinh nghiệm) |
+| `/nghiviec` | Bỏ việc hiện tại (kết thúc hợp đồng sớm, không có thưởng, chờ 1 giờ mới được ứng tuyển lại) |
+
+### Công ty đối tác (≥10, do KJT quảng bá)
+
+1. 🌾 Lúa Gạo Miền Tây — Nông sản
+2. 🐟 Thủy Sản Hạ Thái — Chế biến thủy sản
+3. 🧵 Dệt May Châu Đốc — Dệt may
+4. ☕ Cà Phê Phố Cổ — Đồ uống
+5. 🏗️ Xây Dựng Cầu Vàm Cống — Xây dựng
+6. 🏦 Ngân Hàng Đồng Bằng — Tài chính
+7. 🏥 Bệnh Viện Tâm An — Y tế
+8. 🏫 Trường Liên Cấp Mùa Xuân — Giáo dục
+9. 💻 Công Nghệ Sông Hậu — Phần mềm
+10. 🚢 Vận Tải Đường Sông Cửu Long — Logistics
+11. 🏨 Khách Sạn Bảy Núi — Du lịch
+12. 📺 Điện Máy Tây Đô — Bán lẻ
 
 ## Giao diện tin nhắn
 
