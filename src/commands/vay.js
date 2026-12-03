@@ -1,18 +1,13 @@
-const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const User = require('../models/User');
 const Loan = require('../models/Loan');
-const { colors, loan: cfg } = require('../config');
+const { loan: cfg } = require('../config');
 const { getOrCreateUser } = require('../utils/users');
-const { formatCoin } = require('../utils/format');
-const { checkCooldown } = require('../utils/cooldown'); // đổi lại nếu file cooldown của bạn tên khác
+const { checkCooldown } = require('../utils/cooldown');
+const { formatCoin, formatNumber, formatDateVN } = require('../utils/format');
 const { HOUR_MS, calcInterest, calcOwed, settleOverdueLoans } = require('../utils/loans');
+const { card, table, editCard, editNotice } = require('../utils/ui');
 
-const vnFormatter = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: 'Asia/Ho_Chi_Minh',
-  dateStyle: 'short',
-  timeStyle: 'short',
-});
-const fmtVN = (d) => `${vnFormatter.format(d)} (GMT+7)`;
 const unix = (d) => Math.floor(d.getTime() / 1000);
 
 module.exports = {
@@ -72,14 +67,20 @@ async function borrow(interaction) {
   const amount = interaction.options.getInteger('so_tien');
   const days = interaction.options.getInteger('ky_han');
   const term = cfg.terms.find((t) => t.days === days);
-  if (!term) return interaction.editReply('Kỳ hạn không hợp lệ.');
+  if (!term) return editNotice(interaction, 'error', 'Kỳ hạn không hợp lệ.');
 
   const wait = checkCooldown('vay', userId, cfg.cooldownMs);
-  if (wait > 0) return interaction.editReply(`Từ từ thôi! Chờ ${Math.ceil(wait / 1000)} giây nữa nhé ⏳`);
+  if (wait > 0) {
+    return editNotice(interaction, 'warning', `Chờ ${Math.ceil(wait / 1000)} giây nữa nhé.`, {
+      title: '⏳ Từ từ thôi!',
+    });
+  }
 
   const user = await getOrCreateUser(interaction.user);
   if (user.balance < 0) {
-    return interaction.editReply(
+    return editNotice(
+      interaction,
+      'error',
       `Ví của bạn đang âm (${formatCoin(user.balance)}) nên không thể vay thêm. Hãy kiếm coin để ví dương lại nhé!`
     );
   }
@@ -88,9 +89,12 @@ async function borrow(interaction) {
   const currentPrincipal = active.reduce((sum, l) => sum + l.principal, 0);
   if (currentPrincipal + amount > cfg.maxTotal) {
     const left = Math.max(0, cfg.maxTotal - currentPrincipal);
-    return interaction.editReply(
-      `Tổng tiền vay không được quá ${formatCoin(cfg.maxTotal)}. Bạn đang vay ${formatCoin(currentPrincipal)}, chỉ còn vay được tối đa ${formatCoin(left)}.`
-    );
+    return editNotice(interaction, 'error', `Tổng tiền vay không được quá ${formatCoin(cfg.maxTotal)}.`, {
+      fields: [
+        { name: 'Đang vay', value: formatCoin(currentPrincipal), inline: true },
+        { name: 'Còn vay được', value: formatCoin(left), inline: true },
+      ],
+    });
   }
 
   const borrowedAt = new Date();
@@ -112,21 +116,25 @@ async function borrow(interaction) {
   }
 
   const fullInterest = calcInterest(loan, dueAt);
-  const embed = new EmbedBuilder()
-    .setColor(colors.success)
-    .setTitle('Vay thành công 💸')
-    .setDescription(`Bạn đã nhận ${formatCoin(amount)}. Nhớ trả đúng hạn nhé!`)
-    .addFields(
-      { name: 'Kỳ hạn', value: `${days} ngày`, inline: true },
-      { name: 'Lãi suất', value: `${term.dailyRate}%/ngày (tính theo giờ)`, inline: true },
-      { name: 'Hạn trả', value: `${fmtVN(dueAt)}\n<t:${unix(dueAt)}:R>` },
-      { name: 'Nếu trả đúng hạn chót', value: formatCoin(amount + fullInterest) },
-      {
-        name: 'Lưu ý',
-        value: 'Quá hạn mà chưa trả, Wiki Chan sẽ tự trừ nợ vào ví, ví có thể bị âm và bạn sẽ không vay được nữa.',
-      }
-    );
-  return interaction.editReply({ embeds: [embed] });
+  return editCard(
+    interaction,
+    card('success', {
+      title: 'Vay thành công 💸',
+      description: `Bạn đã nhận ${formatCoin(amount)}. Nhớ trả đúng hạn nhé!`,
+      fields: [
+        { name: 'Số tiền vay', value: formatCoin(amount), inline: true },
+        { name: 'Kỳ hạn', value: `${days} ngày`, inline: true },
+        { name: 'Lãi suất', value: `${term.dailyRate}%/ngày (theo giờ)`, inline: true },
+        { name: 'Hạn trả', value: `<t:${unix(dueAt)}:F>\n<t:${unix(dueAt)}:R>`, inline: true },
+        { name: 'Trả đúng hạn chót', value: formatCoin(amount + fullInterest), inline: true },
+        {
+          name: 'Lưu ý',
+          value:
+            'Quá hạn mà chưa trả, Wiki Chan sẽ tự trừ nợ vào ví, ví có thể bị âm và bạn sẽ không vay được nữa.',
+        },
+      ],
+    })
+  );
 }
 
 async function view(interaction) {
@@ -135,49 +143,68 @@ async function view(interaction) {
   const user = await getOrCreateUser(interaction.user);
 
   if (!loans.length) {
-    return interaction.editReply(
-      `Bạn không có khoản vay nào 🎉 Bạn có thể vay tối đa ${formatCoin(cfg.maxTotal)}. Dùng \`/vay moi\` để vay.`
+    return editNotice(
+      interaction,
+      'info',
+      `Bạn không có khoản vay nào 🎉\nBạn có thể vay tối đa ${formatCoin(cfg.maxTotal)}. Dùng \`/vay moi\` để vay.`,
+      { title: 'Không có khoản vay' }
     );
   }
 
   const now = new Date();
   let totalOwed = 0;
   let totalPrincipal = 0;
-  const lines = loans.map((l) => {
+  const rows = loans.map((l) => {
     const interest = calcInterest(l, now);
     const owed = calcOwed(l, now);
     totalOwed += owed;
     totalPrincipal += l.principal;
-    return (
-      `**#${String(l._id).slice(-6)}** · Vay ${formatCoin(l.principal)} · ${l.termDays} ngày (${l.dailyRate}%/ngày)\n` +
-      `Lãi hiện tại: ${formatCoin(interest)} · Đã trả: ${formatCoin(l.repaid)} · **Còn nợ: ${formatCoin(owed)}**\n` +
-      `Hạn: ${fmtVN(l.dueAt)} (<t:${unix(l.dueAt)}:R>)`
-    );
+    return [
+      `${l.termDays} ngày`,
+      formatNumber(l.principal),
+      formatNumber(interest),
+      formatNumber(l.repaid),
+      formatNumber(owed),
+      formatDateVN(l.dueAt),
+    ];
   });
 
-  const shown = lines.slice(0, 10);
-  if (lines.length > 10) shown.push(`...và ${lines.length - 10} khoản khác`);
+  const shown = rows.slice(0, 10);
+  let board = table(
+    ['Kỳ hạn', 'Gốc', 'Lãi', 'Đã trả', 'Còn nợ', 'Hạn'],
+    shown,
+    ['left', 'right', 'right', 'right', 'right', 'left']
+  );
+  if (rows.length > shown.length) board += `\n...và ${rows.length - shown.length} khoản khác`;
 
-  const embed = new EmbedBuilder()
-    .setColor(colors.warning)
-    .setTitle('Các khoản vay của bạn')
-    .setDescription(shown.join('\n\n'))
-    .addFields(
-      { name: 'Tổng còn nợ', value: formatCoin(totalOwed), inline: true },
-      { name: 'Ví hiện tại', value: formatCoin(user.balance), inline: true },
-      { name: 'Còn vay thêm được', value: formatCoin(Math.max(0, cfg.maxTotal - totalPrincipal)), inline: true }
-    );
-  return interaction.editReply({ embeds: [embed] });
+  return editCard(
+    interaction,
+    card('warning', {
+      title: '📋 Các khoản vay của bạn',
+      description: board,
+      fields: [
+        { name: 'Tổng còn nợ', value: formatCoin(totalOwed), inline: true },
+        { name: 'Ví hiện tại', value: formatCoin(user.balance), inline: true },
+        { name: 'Còn vay thêm được', value: formatCoin(Math.max(0, cfg.maxTotal - totalPrincipal)), inline: true },
+      ],
+    })
+  );
 }
 
 async function repay(interaction) {
   const userId = interaction.user.id;
 
   const wait = checkCooldown('vay-tra', userId, 3000);
-  if (wait > 0) return interaction.editReply(`Từ từ thôi! Chờ ${Math.ceil(wait / 1000)} giây nữa nhé ⏳`);
+  if (wait > 0) {
+    return editNotice(interaction, 'warning', `Chờ ${Math.ceil(wait / 1000)} giây nữa nhé.`, {
+      title: '⏳ Từ từ thôi!',
+    });
+  }
 
   const loans = await Loan.find({ userId, status: 'active' }).sort({ dueAt: 1 });
-  if (!loans.length) return interaction.editReply('Bạn không có khoản vay nào cần trả 🎉');
+  if (!loans.length) {
+    return editNotice(interaction, 'info', 'Bạn không có khoản vay nào cần trả 🎉', { title: 'Không có khoản vay' });
+  }
 
   const now = new Date();
   const rows = loans.map((loan) => ({ loan, owed: calcOwed(loan, now) }));
@@ -185,7 +212,7 @@ async function repay(interaction) {
 
   const input = interaction.options.getInteger('so_tien');
   const amount = Math.min(input ?? totalOwed, totalOwed);
-  if (amount <= 0) return interaction.editReply('Số tiền trả không hợp lệ.');
+  if (amount <= 0) return editNotice(interaction, 'error', 'Số tiền trả không hợp lệ.');
 
   // Trừ ví nguyên tử, chỉ thành công khi đủ tiền
   const paidUser = await User.findOneAndUpdate(
@@ -195,9 +222,13 @@ async function repay(interaction) {
   );
   if (!paidUser) {
     const u = await getOrCreateUser(interaction.user);
-    return interaction.editReply(
-      `Bạn không đủ coin để trả ${formatCoin(amount)}. Ví hiện có ${formatCoin(u.balance)}. Bạn có thể dùng \`/vay tra so_tien:...\` để trả một phần.`
-    );
+    return editNotice(interaction, 'error', `Bạn không đủ coin để trả ${formatCoin(amount)}.`, {
+      fields: [
+        { name: 'Cần trả', value: formatCoin(amount), inline: true },
+        { name: 'Ví hiện có', value: formatCoin(u.balance), inline: true },
+      ],
+      footer: 'Dùng /vay tra so_tien:... để trả một phần',
+    });
   }
 
   let left = amount;
@@ -224,10 +255,16 @@ async function repay(interaction) {
   if (left > 0) await User.updateOne({ userId }, { $inc: { balance: left } });
 
   const remaining = totalOwed - applied;
-  const embed = new EmbedBuilder()
-    .setColor(colors.success)
-    .setTitle('Trả nợ thành công ✅')
-    .setDescription(`Bạn đã trả ${formatCoin(applied)}${cleared ? `, tất toán ${cleared} khoản vay` : ''}.`)
-    .addFields({ name: 'Còn nợ', value: formatCoin(Math.max(0, remaining)), inline: true });
-  return interaction.editReply({ embeds: [embed] });
+  return editCard(
+    interaction,
+    card('success', {
+      title: 'Trả nợ thành công ✅',
+      description: `Bạn đã trả ${formatCoin(applied)}${cleared ? `, tất toán ${cleared} khoản vay` : ''}.`,
+      fields: [
+        { name: 'Đã trả', value: formatCoin(applied), inline: true },
+        { name: 'Còn nợ', value: formatCoin(Math.max(0, remaining)), inline: true },
+        { name: 'Số dư', value: formatCoin(paidUser.balance + left), inline: true },
+      ],
+    })
+  );
 }

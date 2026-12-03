@@ -114,9 +114,75 @@ module.exports = {
     ],
   },
 
+  lottery: {
+    // Giờ xổ số theo giờ Việt Nam (UTC+7). Mặc định 16:00 mỗi ngày.
+    // Muốn xổ mỗi 4 tiếng thì đổi thành: [0, 4, 8, 12, 16, 20]
+    drawHours: [16],
+    drawMinute: 0,
+    sweepIntervalMs: 30 * 1000, // quét mỗi 30 giây để xổ đúng giờ
+
+    pick: 6, // số lượng số trên mỗi vé
+    maxNumber: 45, // các số từ 1 đến 45 (giống Vietlott Mega 6/45)
+
+    ticketPrice: 500, // giá 1 vé
+    maxPerBuy: 10, // mỗi lần mua tối đa 10 vé
+    maxTicketsPerRound: 50, // mỗi người tối đa 50 vé mỗi kỳ
+    cooldownMs: 3 * 1000, // 3 giây mỗi lần mua
+
+    // Giải thưởng theo số lượng số trùng với kết quả.
+    // Sửa reward tại đây (vé đã mua vẫn tính theo cấu hình lúc xổ).
+    prizes: [
+      { key: 'jackpot', emoji: '💎', name: 'Jackpot', matches: 6, reward: 2_000_000_000 },
+      { key: 'first', emoji: '🥇', name: 'Giải nhất', matches: 5, reward: 500_000 },
+      { key: 'second', emoji: '🥈', name: 'Giải nhì', matches: 4, reward: 15_000 },
+      { key: 'third', emoji: '🥉', name: 'Giải ba', matches: 3, reward: 1_500 },
+    ],
+
+    // Nhiều vé cùng trúng Jackpot trong một kỳ thì chia đều giải.
+    jackpotSplit: true,
+    // Không ai trúng Jackpot thì giữ nguyên số tiền đó cho kỳ sau (thay vì reset về 2 tỷ).
+    jackpotRollover: false,
+
+    // Sau mỗi lần xổ, bot nhắn riêng cho người chơi dãy số trúng thưởng và lần xổ thứ mấy.
+    // 'buyers' = chỉ những người đã mua vé của kỳ đó (mặc định)
+    // 'all'    = mọi người chơi đã từng dùng bot
+    notifyAudience: 'buyers',
+    notifyDelayMs: 500, // nghỉ 0,5 giây giữa 2 tin nhắn để không bị Discord giới hạn tốc độ
+
+    historySize: 10, // số kỳ gần nhất hiện ở /veso lichsu
+    announceWithinMs: 60 * 60 * 1000, // kỳ đã xổ mà chưa kịp gửi thông báo: bật lại bot trong 1 giờ sẽ gửi nốt
+  },
+
   leaderboard: {
     size: 10,
     cacheMs: 30 * 1000, // cache API 30 giây
+  },
+
+  jobs: {
+    agency: 'KJT', // trung tâm giới thiệu việc làm: quảng bá đơn tuyển của các công ty đối tác
+    agencyEmoji: '📋',
+
+    shiftCooldownMs: 30 * 60 * 1000, // nghỉ 30 phút giữa hai ca làm
+    studyCooldownMs: 5 * 60 * 1000, // nghỉ 5 phút giữa hai buổi học
+    examCooldownMs: 15 * 60 * 1000, // nghỉ 15 phút giữa hai lần thi
+    applyCooldownMs: 10 * 60 * 1000, // nghỉ 10 phút giữa hai lần nộp hồ sơ
+    quitCooldownMs: 60 * 60 * 1000, // nghỉ 1 giờ sau khi bỏ việc mới được ứng tuyển lại
+
+    examQuestions: 6, // số câu hỏi mỗi lần thi
+    examPassCount: 5, // số câu đúng tối thiểu để đỗ
+    examTimeMs: 90 * 1000, // thời gian làm bài thi
+    examMaxFails: 3, // trượt 3 lần liên tiếp thì phải học bù rồi mới được thi lại
+    examRelearnSessions: 2, // số buổi phải học bù sau khi trượt quá số lần cho phép
+
+    degreeBonusPct: 3, // phụ cấp lương (%) cho mỗi bậc bằng cao hơn yêu cầu của việc
+    freelanceRate: 0.5, // ca tự do (chưa ký hợp đồng) chỉ được 50% lương đăng tuyển
+    shiftMinShifts: 10, // hợp đồng dài hạn cần tối thiểu 10 ca để được thưởng
+    shortMinShifts: 3, // hợp đồng ngắn hạn cần tối thiểu 3 ca để được thưởng
+    expPerShift: 1, // kinh nghiệm cộng mỗi ca làm
+    maxEventsPerShift: 2, // số biến cố tối đa mỗi ca
+
+    sweeperIntervalMs: 5 * 60 * 1000, // quét hợp đồng hết hạn mỗi 5 phút
+    pageSize: 6, // số việc mỗi trang
   },
 
   colors: {

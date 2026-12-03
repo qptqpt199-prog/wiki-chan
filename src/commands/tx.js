@@ -1,11 +1,12 @@
 const { randomInt } = require('node:crypto');
 const { setTimeout: sleep } = require('node:timers/promises');
-const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const User = require('../models/User');
 const { coinflip, colors } = require('../config');
 const { getOrCreateUser } = require('../utils/users');
 const { checkCooldown } = require('../utils/cooldown');
 const { formatCoin } = require('../utils/format');
+const { replyNotice } = require('../utils/ui');
 
 const SIDES = {
   sap: { label: 'Xấp', emoji: '🔴' },
@@ -57,10 +58,10 @@ module.exports = {
     const lockMs = Math.max(coinflip.cooldownMs, coinflip.animationFrames * coinflip.frameMs + 500);
     const wait = checkCooldown('tx', interaction.user.id, lockMs);
     if (wait > 0) {
-      const embed = new EmbedBuilder()
-        .setColor(colors.warning)
-        .setDescription(`⏳ Từ từ thôi! Chờ **${Math.ceil(wait / 1000)} giây** nữa rồi tung tiếp nhé.`);
-      return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+      return replyNotice(interaction, 'warning', `Chờ **${Math.ceil(wait / 1000)} giây** nữa rồi tung tiếp nhé.`, {
+        title: '⏳ Từ từ thôi!',
+        ephemeral: true,
+      });
     }
 
     const choice = interaction.options.getString('lua_chon');
@@ -69,13 +70,12 @@ module.exports = {
     const user = await getOrCreateUser(interaction.user);
 
     if (user.balance < bet) {
-      const embed = new EmbedBuilder()
-        .setColor(colors.error)
-        .setTitle('💸 Không đủ tiền')
-        .setDescription(
-          `Bạn chỉ có ${formatCoin(user.balance)} mà muốn cược ${formatCoin(bet)}.\nDùng \`/daily\` để nhận thêm coin nhé!`
-        );
-      return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+      return replyNotice(
+        interaction,
+        'error',
+        `Bạn chỉ có ${formatCoin(user.balance)} mà muốn cược ${formatCoin(bet)}.\nDùng \`/daily\` để nhận thêm coin nhé!`,
+        { title: '💸 Không đủ tiền', ephemeral: true }
+      );
     }
 
     // Kết quả được quyết định ngay (ngẫu nhiên an toàn) nhưng chỉ công bố sau hoạt ảnh
@@ -90,7 +90,7 @@ module.exports = {
       { new: true }
     );
     if (!settled) {
-      return interaction.reply({ content: 'Số dư của bạn vừa thay đổi, hãy thử lại nhé!', flags: MessageFlags.Ephemeral });
+      return replyNotice(interaction, 'error', 'Số dư của bạn vừa thay đổi, hãy thử lại nhé!', { ephemeral: true });
     }
 
     // Hoạt ảnh, sửa tin nhắn liên tục giữa xấp và ngửa
@@ -128,7 +128,7 @@ module.exports = {
       .addFields(
         { name: 'Bạn chọn', value: `${picked.emoji} ${picked.label}`, inline: true },
         { name: 'Tiền cược', value: formatCoin(bet), inline: true },
-        { name: 'Số dư hiện tại', value: formatCoin(balance) }
+        { name: 'Số dư hiện tại', value: formatCoin(balance), inline: true }
       )
       .setFooter({ text: 'Cooldown 5 giây mỗi lượt' });
 

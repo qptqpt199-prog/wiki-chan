@@ -1,11 +1,12 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
 const User = require('../models/User');
 const Company = require('../models/Company');
-const { colors, company: cfg } = require('../config');
+const { company: cfg } = require('../config');
 const { getOrCreateUser } = require('../utils/users');
 const { formatCoin } = require('../utils/format');
 const { checkCooldown } = require('../utils/cooldown'); // đổi lại nếu file cooldown của bạn tên khác
 const { settleCompany, getOpenInfo, calcStats, dayKey, dayStart, DAY } = require('../utils/company');
+const { card, editCard, editNotice } = require('../utils/ui');
 
 const industryChoices = cfg.industries.map((i) => ({
   name: `${i.emoji} ${i.name} (vốn ${i.capital.toLocaleString('en-US')})`,
@@ -36,25 +37,35 @@ module.exports = {
     const userId = interaction.user.id;
 
     const wait = checkCooldown('kn', userId, cfg.cooldownMs);
-    if (wait > 0) return interaction.editReply(`Từ từ thôi! Chờ ${Math.ceil(wait / 1000)} giây nữa nhé ⏳`);
+    if (wait > 0) {
+      return editNotice(interaction, 'warning', `Chờ ${Math.ceil(wait / 1000)} giây nữa nhé.`, { title: '⏳ Từ từ thôi!' });
+    }
 
     // Xử lý bill/phá sản còn tồn trước
     await settleCompany(interaction.client, userId);
 
     const existing = await Company.findOne({ userId });
     if (existing && existing.status === 'active') {
-      return interaction.editReply('Bạn đã có công ty rồi! Xem bằng `/xembillkn`, hoặc giải thể bằng `/gt` nếu muốn làm lại.');
+      return editNotice(
+        interaction,
+        'warning',
+        'Bạn đã có công ty rồi! Xem bằng `/xembillkn`, hoặc giải thể bằng `/gt` nếu muốn làm lại.',
+        { title: '🏢 Đã có công ty' }
+      );
     }
     if (existing && existing.status === 'bankrupt' && existing.bannedUntil && existing.bannedUntil > new Date()) {
-      return interaction.editReply(
-        `Công ty của bạn vừa phá sản 😢 Bạn bị cấm khởi nghiệp đến <t:${unix(existing.bannedUntil)}:F> (<t:${unix(existing.bannedUntil)}:R>).`
+      return editNotice(
+        interaction,
+        'error',
+        `Công ty của bạn vừa phá sản 😢 Bạn bị cấm khởi nghiệp đến <t:${unix(existing.bannedUntil)}:F> (<t:${unix(existing.bannedUntil)}:R>).`,
+        { title: '💥 Đang bị cấm khởi nghiệp' }
       );
     }
 
     const main = interaction.options.getString('nganh');
     const sub = interaction.options.getString('nganh_phu');
     const scaleKey = interaction.options.getString('quy_mo');
-    if (sub && sub === main) return interaction.editReply('Ngành phụ phải khác ngành chính nhé.');
+    if (sub && sub === main) return editNotice(interaction, 'error', 'Ngành phụ phải khác ngành chính nhé.');
 
     const keys = sub ? [main, sub] : [main];
     const { inds, scale, cost, rate } = getOpenInfo(keys, scaleKey);
@@ -62,9 +73,14 @@ module.exports = {
 
     const user = await getOrCreateUser(interaction.user);
     if (user.balance < cost) {
-      return interaction.editReply(
-        `Mở **${names}** (${scale.name}) cần ${formatCoin(cost)}, ví bạn đang có ${formatCoin(user.balance)}.`
-      );
+      return editNotice(interaction, 'error', `Mở **${names}** (${scale.name}) cần ${formatCoin(cost)}, ví bạn đang có ${formatCoin(user.balance)}.`, {
+        title: '💸 Không đủ vốn',
+        fields: [
+          { name: 'Vốn cần', value: formatCoin(cost), inline: true },
+          { name: 'Ví hiện có', value: formatCoin(user.balance), inline: true },
+          { name: 'Còn thiếu', value: formatCoin(Math.max(0, cost - user.balance)), inline: true },
+        ],
+      });
     }
 
     // Trừ vốn nguyên tử, chỉ thành công khi đủ tiền
@@ -73,19 +89,24 @@ module.exports = {
       { $inc: { balance: -cost } },
       { new: true }
     );
-    if (!paid) return interaction.editReply('Số dư không đủ để khởi nghiệp.');
+    if (!paid) return editNotice(interaction, 'error', 'Số dư không đủ để khởi nghiệp.');
 
     // Tung xúc xắc thành công/thất bại
     if (Math.random() >= rate) {
       const refund = Math.floor(cost * cfg.failRefundRate);
       await User.updateOne({ userId }, { $inc: { balance: refund } });
-      const embed = new EmbedBuilder()
-        .setColor(colors.error)
-        .setTitle('Khởi nghiệp thất bại 💔')
-        .setDescription(
-          `**${names}** (${scale.name}) không thành công (tỉ lệ thành công là ${Math.round(rate * 100)}%).\nBạn mất ${formatCoin(cost - refund)} và được hoàn lại ${formatCoin(refund)}.`
-        );
-      return interaction.editReply({ embeds: [embed] });
+      return editCard(
+        interaction,
+        card('error', {
+          title: 'Khởi nghiệp thất bại 💔',
+          description: `**${names}** (${scale.name}) không thành công (tỉ lệ thành công là ${Math.round(rate * 100)}%).`,
+          fields: [
+            { name: 'Vốn đã bỏ', value: formatCoin(cost), inline: true },
+            { name: 'Được hoàn lại', value: formatCoin(refund), inline: true },
+            { name: 'Thiệt hại', value: formatCoin(cost - refund), inline: true },
+          ],
+        })
+      );
     }
 
     // Thành công: xóa hồ sơ công ty cũ (đã đóng) rồi tạo mới
@@ -106,26 +127,28 @@ module.exports = {
       });
     } catch (err) {
       await User.updateOne({ userId }, { $inc: { balance: cost } });
-      if (err.code === 11000) return interaction.editReply('Bạn đã có công ty rồi.');
+      if (err.code === 11000) return editNotice(interaction, 'warning', 'Bạn đã có công ty rồi.');
       throw err;
     }
 
     const stats = calcStats(company);
     const firstBill = new Date(dayStart(company.nextBillDay) + DAY);
-    const embed = new EmbedBuilder()
-      .setColor(colors.success)
-      .setTitle('Khởi nghiệp thành công 🎉')
-      .setDescription(`Bạn đã mở **${names}** (${scale.name}) với vốn ${formatCoin(cost)}.`)
-      .addFields(
-        { name: 'Doanh thu ước tính', value: `${formatCoin(Math.round(stats.dailyRevenue))}/ngày`, inline: true },
-        { name: 'Bill ước tính', value: `${formatCoin(Math.round(stats.dailyBill))}/ngày`, inline: true },
-        { name: 'Bill đầu tiên', value: `<t:${unix(firstBill)}:R> (00:00 giờ Việt Nam)` },
-        {
-          name: 'Lưu ý',
-          value:
-            'Doanh thu cộng vào ví mỗi giờ. Bill trừ vào ví mỗi ngày. Hãy dùng `/nangcapkn` thường xuyên, nếu bỏ bê thì doanh thu giảm và bill tăng. Dùng `/xembillkn` để theo dõi.',
-        }
-      );
-    return interaction.editReply({ embeds: [embed] });
+    return editCard(
+      interaction,
+      card('success', {
+        title: 'Khởi nghiệp thành công 🎉',
+        description: `Bạn đã mở **${names}** (${scale.name}) với vốn ${formatCoin(cost)}.`,
+        fields: [
+          { name: 'Doanh thu ước tính', value: `${formatCoin(Math.round(stats.dailyRevenue))}/ngày`, inline: true },
+          { name: 'Bill ước tính', value: `${formatCoin(Math.round(stats.dailyBill))}/ngày`, inline: true },
+          { name: 'Bill đầu tiên', value: `<t:${unix(firstBill)}:R> (00:00 giờ Việt Nam)`, inline: true },
+          {
+            name: 'Lưu ý',
+            value:
+              'Doanh thu cộng vào ví mỗi giờ. Bill trừ vào ví mỗi ngày. Hãy dùng `/nangcapkn` thường xuyên, nếu bỏ bê thì doanh thu giảm và bill tăng. Dùng `/xembillkn` để theo dõi.',
+          },
+        ],
+      })
+    );
   },
 };
