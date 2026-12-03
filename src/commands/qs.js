@@ -1,11 +1,12 @@
 const { randomInt } = require('node:crypto');
 const { setTimeout: sleep } = require('node:timers/promises');
-const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const User = require('../models/User');
 const { quaySo, colors } = require('../config');
 const { getOrCreateUser } = require('../utils/users');
 const { checkCooldown } = require('../utils/cooldown');
 const { formatCoin } = require('../utils/format');
+const { replyNotice } = require('../utils/ui');
 
 const TIERS = quaySo.tiers;
 const PAYTABLE = TIERS.map((t) => `${t.emoji}${t.emoji}${t.emoji} x${t.multiplier}`).join('  •  ');
@@ -75,23 +76,22 @@ module.exports = {
     const lockMs = Math.max(quaySo.cooldownMs, quaySo.animationFrames * quaySo.frameMs + 500);
     const wait = checkCooldown('qs', interaction.user.id, lockMs);
     if (wait > 0) {
-      const embed = new EmbedBuilder()
-        .setColor(colors.warning)
-        .setDescription(`⏳ Từ từ thôi! Chờ **${Math.ceil(wait / 1000)} giây** nữa rồi quay tiếp nhé.`);
-      return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+      return replyNotice(interaction, 'warning', `Chờ **${Math.ceil(wait / 1000)} giây** nữa rồi quay tiếp nhé.`, {
+        title: '⏳ Từ từ thôi!',
+        ephemeral: true,
+      });
     }
 
     const bet = interaction.options.getInteger('so_tien');
     const user = await getOrCreateUser(interaction.user);
 
     if (user.balance < bet) {
-      const embed = new EmbedBuilder()
-        .setColor(colors.error)
-        .setTitle('💸 Không đủ tiền')
-        .setDescription(
-          `Bạn chỉ có ${formatCoin(user.balance)} mà muốn cược ${formatCoin(bet)}.\nDùng \`/daily\` để nhận thêm coin nhé!`
-        );
-      return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+      return replyNotice(
+        interaction,
+        'error',
+        `Bạn chỉ có ${formatCoin(user.balance)} mà muốn cược ${formatCoin(bet)}.\nDùng \`/daily\` để nhận thêm coin nhé!`,
+        { title: '💸 Không đủ tiền', ephemeral: true }
+      );
     }
 
     // Quyết định kết quả ngay (chỉ công bố sau hoạt ảnh)
@@ -109,10 +109,7 @@ module.exports = {
     );
 
     if (!settled) {
-      return interaction.reply({
-        content: 'Số dư của bạn vừa thay đổi, hãy thử lại nhé!',
-        flags: MessageFlags.Ephemeral,
-      });
+      return replyNotice(interaction, 'error', 'Số dư của bạn vừa thay đổi, hãy thử lại nhé!', { ephemeral: true });
     }
 
     // Hoạt ảnh

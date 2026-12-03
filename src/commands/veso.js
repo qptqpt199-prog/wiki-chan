@@ -1,13 +1,12 @@
 const {
   SlashCommandBuilder,
-  EmbedBuilder,
   MessageFlags,
   PermissionFlagsBits,
 } = require('discord.js');
 
 const LotteryRound = require('../models/LotteryRound');
 const LotteryTicket = require('../models/LotteryTicket');
-const { lottery: cfg, colors } = require('../config');
+const { lottery: cfg } = require('../config');
 const { getOrCreateUser } = require('../utils/users');
 const { checkCooldown } = require('../utils/cooldown');
 const { formatCoin, formatNumber } = require('../utils/format');
@@ -27,8 +26,9 @@ const {
   getHistory,
   getUserStats,
   buildResultEmbed,
-  ticketResultLine,
+  ticketResultRow,
 } = require('../utils/lottery');
+const { card, table, editCard, editNotice } = require('../utils/ui');
 
 const EPHEMERAL_SUBS = new Set(['xem', 'thongke', 'quay']);
 const ADMIN_SUBS = new Set(['quay']);
@@ -38,12 +38,8 @@ const author = (user) => ({
   iconURL: user.displayAvatarURL({ size: 64 }),
 });
 
-/** Giới hạn số dòng và độ dài của một field trong embed */
-function clip(lines, max, unit = 'vé') {
-  const shown = lines.slice(0, max);
-  if (lines.length > max) shown.push(`...và ${lines.length - max} ${unit} nữa`);
-  return shown.join('\n').slice(0, 1024);
-}
+/** Cắt một đoạn văn bản để vừa field của embed */
+const fit = (text, max = 1024) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -100,10 +96,12 @@ module.exports = {
 
     if (ADMIN_SUBS.has(sub)) {
       if (!interaction.inGuild()) {
-        return interaction.editReply('Lệnh này chỉ dùng được trong server thôi nhé.');
+        return editNotice(interaction, 'error', 'Lệnh này chỉ dùng được trong server thôi nhé.');
       }
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
-        return interaction.editReply('Bạn cần quyền **Quản lý server** để dùng lệnh này.');
+        return editNotice(interaction, 'error', 'Bạn cần quyền **Quản lý server** để dùng lệnh này.', {
+          title: '🔒 Không đủ quyền',
+        });
       }
     }
 
@@ -127,20 +125,26 @@ async function buy(interaction) {
   // Kiểm tra đầu vào trước để nhập sai không bị tính cooldown
   if (raw) {
     if (qty > 1) {
-      return interaction.editReply(
+      return editNotice(
+        interaction,
+        'error',
         'Khi tự chọn số thì mỗi lần chỉ mua được 1 vé. Bỏ trống ô `so` để máy chọn nhiều vé nhé.'
       );
     }
     const parsed = parseNumbers(raw);
     if (parsed.error) {
-      return interaction.editReply(`❌ ${parsed.error}\nVí dụ hợp lệ: \`1, 5, 9, 13, 25, 44\``);
+      return editNotice(interaction, 'error', `${parsed.error}\nVí dụ hợp lệ: \`1, 5, 9, 13, 25, 44\``, {
+        title: '❌ Dãy số không hợp lệ',
+      });
     }
     numbers = parsed.numbers;
   }
 
   const wait = checkCooldown('veso-mua', userId, cfg.cooldownMs);
   if (wait > 0) {
-    return interaction.editReply(`Từ từ thôi! Chờ ${Math.ceil(wait / 1000)} giây nữa rồi mua tiếp nhé ⏳`);
+    return editNotice(interaction, 'warning', `Chờ ${Math.ceil(wait / 1000)} giây nữa rồi mua tiếp nhé.`, {
+      title: '⏳ Từ từ thôi!',
+    });
   }
 
   // Kỳ đã quá giờ xổ thì xổ trước, không bán vé vào kỳ đã qua
@@ -153,24 +157,25 @@ async function buy(interaction) {
     numbers,
     quantity: qty,
   });
-  if (!result.ok) return interaction.editReply(`❌ ${result.error}`);
+  if (!result.ok) return editNotice(interaction, 'error', result.error);
 
   const { round, tickets, total, balance } = result;
-  const embed = new EmbedBuilder()
-    .setColor(colors.success)
-    .setAuthor(author(interaction.user))
-    .setTitle(`🎟️ Đã mua ${tickets.length} vé xổ số kỳ #${round.roundNo}`)
-    .setDescription(tickets.map((t) => `🎟️ \`${formatNumbers(t.numbers)}\``).join('\n'))
-    .addFields(
-      { name: 'Chi phí', value: formatCoin(total), inline: true },
-      { name: 'Số dư', value: formatCoin(balance), inline: true },
-      { name: 'Giờ xổ', value: `<t:${unix(round.drawAt)}:F>\n(<t:${unix(round.drawAt)}:R>)` }
-    )
-    .setFooter({
-      text: `Tối đa ${cfg.maxTicketsPerRound} vé mỗi kỳ • Xem lại vé bằng /veso xem`,
-    });
+  const rows = tickets.map((t, i) => [i + 1, formatNumbers(t.numbers)]);
 
-  return interaction.editReply({ embeds: [embed] });
+  return editCard(
+    interaction,
+    card('success', {
+      author: author(interaction.user),
+      title: `🎟️ Đã mua ${tickets.length} vé xổ số kỳ #${round.roundNo}`,
+      description: fit(table(['#', 'Dãy số'], rows, ['right', 'left'])),
+      fields: [
+        { name: 'Chi phí', value: formatCoin(total), inline: true },
+        { name: 'Số dư', value: formatCoin(balance), inline: true },
+        { name: 'Giờ xổ', value: `<t:${unix(round.drawAt)}:F>\n(<t:${unix(round.drawAt)}:R>)`, inline: true },
+      ],
+      footer: `Tối đa ${cfg.maxTicketsPerRound} vé mỗi kỳ • Xem lại vé bằng /veso xem`,
+    })
+  );
 }
 
 // ---------- /veso xem ----------
@@ -181,25 +186,22 @@ async function view(interaction) {
   const round = await getOpenRound();
   const tickets = await LotteryTicket.find({ roundNo: round.roundNo, userId }).sort({ createdAt: 1 }).lean();
 
-  const embed = new EmbedBuilder()
-    .setColor(colors.primary)
-    .setAuthor(author(interaction.user))
-    .setTitle('🎟️ Vé xổ số của bạn')
-    .addFields(
+  const embed = card('info', {
+    author: author(interaction.user),
+    title: '🎟️ Vé xổ số của bạn',
+    fields: [
       {
         name: `Kỳ #${round.roundNo} (đang mở) — ${tickets.length}/${cfg.maxTicketsPerRound} vé`,
         value: tickets.length
-          ? clip(
-              tickets.map((t) => `🎟️ \`${formatNumbers(t.numbers)}\``),
-              25
-            )
+          ? fit(table(['#', 'Dãy số'], tickets.map((t, i) => [i + 1, formatNumbers(t.numbers)]), ['right', 'left']))
           : 'Bạn chưa mua vé nào ở kỳ này. Dùng `/veso mua` để thử vận may nhé!',
       },
       {
         name: 'Giờ xổ',
         value: `<t:${unix(round.drawAt)}:F> (<t:${unix(round.drawAt)}:R>)`,
-      }
-    );
+      },
+    ],
+  });
 
   const prev = await LotteryRound.findOne({ status: 'drawn', settledAt: { $ne: null } })
     .sort({ roundNo: -1 })
@@ -209,9 +211,12 @@ async function view(interaction) {
     embed.addFields({
       name: `Kỳ trước #${prev.roundNo} — kết quả: ${formatNumbers(prev.numbers)}`,
       value: prevTickets.length
-        ? clip(
-            prevTickets.map((t) => ticketResultLine(t, prev.numbers)),
-            20
+        ? fit(
+            table(
+              ['Dãy số', 'Số trùng', 'Kết quả'],
+              prevTickets.slice(0, 15).map((t) => ticketResultRow(t, prev.numbers)),
+              ['left', 'left', 'left']
+            ) + (prevTickets.length > 15 ? `\n...và ${prevTickets.length - 15} vé nữa` : '')
           )
         : 'Bạn không mua vé ở kỳ này.',
     });
@@ -228,10 +233,13 @@ async function result(interaction) {
     : await LotteryRound.findOne({ status: 'drawn' }).sort({ roundNo: -1 }).lean();
 
   if (!round) {
-    if (ky) return interaction.editReply(`Không tìm thấy kỳ #${ky}, hoặc kỳ này chưa xổ.`);
+    if (ky) return editNotice(interaction, 'error', `Không tìm thấy kỳ #${ky}, hoặc kỳ này chưa xổ.`);
     const open = await getOpenRound();
-    return interaction.editReply(
-      `Chưa có kỳ nào được xổ. Kỳ **#${open.roundNo}** sẽ xổ lúc <t:${unix(open.drawAt)}:F> (<t:${unix(open.drawAt)}:R>).`
+    return editNotice(
+      interaction,
+      'info',
+      `Chưa có kỳ nào được xổ. Kỳ **#${open.roundNo}** sẽ xổ lúc <t:${unix(open.drawAt)}:F> (<t:${unix(open.drawAt)}:R>).`,
+      { title: '🎰 Chưa có kết quả' }
     );
   }
 
@@ -244,71 +252,77 @@ async function history(interaction) {
   const rounds = await getHistory();
   if (!rounds.length) {
     const open = await getOpenRound();
-    return interaction.editReply(
-      `Chưa có kỳ nào được xổ. Kỳ **#${open.roundNo}** sẽ xổ lúc <t:${unix(open.drawAt)}:F> (<t:${unix(open.drawAt)}:R>).`
+    return editNotice(
+      interaction,
+      'info',
+      `Chưa có kỳ nào được xổ. Kỳ **#${open.roundNo}** sẽ xổ lúc <t:${unix(open.drawAt)}:F> (<t:${unix(open.drawAt)}:R>).`,
+      { title: '📜 Lịch sử còn trống' }
     );
   }
 
-  const lines = rounds.map(
-    (r) =>
-      `**#${r.roundNo}** · <t:${unix(r.drawnAt)}:d> · \`${formatNumbers(r.numbers)}\` · ${formatNumber(r.ticketCount)} vé · ${formatNumber(r.winnerCount)} vé trúng`
+  const rows = rounds.map((r) => [
+    `#${r.roundNo}`,
+    formatNumbers(r.numbers),
+    formatNumber(r.ticketCount),
+    formatNumber(r.winnerCount),
+    formatNumber(r.totalPaid || 0),
+  ]);
+
+  return editCard(
+    interaction,
+    card('info', {
+      title: '📜 Lịch sử xổ số',
+      description: fit(table(['Kỳ', 'Kết quả', 'Vé', 'Trúng', 'Đã trả (WCC)'], rows, ['right', 'left', 'right', 'right', 'right'])),
+      footer: 'Xem chi tiết từng kỳ bằng /veso kq ky:<số kỳ>',
+    })
   );
-
-  const embed = new EmbedBuilder()
-    .setColor(colors.primary)
-    .setTitle('📜 Lịch sử xổ số')
-    .setDescription(lines.join('\n'))
-    .setFooter({ text: 'Xem chi tiết từng kỳ bằng /veso kq ky:<số kỳ>' });
-
-  return interaction.editReply({ embeds: [embed] });
 }
 
 // ---------- /veso giai ----------
 async function prizes(interaction) {
   const round = await getOpenRound();
 
-  const table = PRIZES.map((p) => {
+  const rows = PRIZES.map((p) => {
     const amount = p === JACKPOT ? round.jackpot : p.reward;
-    const odds = Math.ceil(oddsFor(p.matches));
-    return `${p.emoji} **${p.name}** — trùng ${p.matches} số: ${formatCoin(amount)}\n└ Cơ hội: khoảng 1/${formatNumber(odds)} vé`;
+    return [p.name, `trùng ${p.matches}`, formatNumber(amount), `1/${formatNumber(Math.ceil(oddsFor(p.matches)))}`];
   });
 
-  const embed = new EmbedBuilder()
-    .setColor(colors.primary)
-    .setTitle('🎰 Xổ số Wiki Chan')
-    .setDescription(
-      `Mỗi vé gồm **${cfg.pick} số** từ **1 đến ${cfg.maxNumber}**. Xổ số dùng chung cho mọi server.\n` +
+  return editCard(
+    interaction,
+    card('info', {
+      title: '🎰 Xổ số An Giang',
+      description:
+        `Mỗi vé gồm **${cfg.pick} số** từ **1 đến ${cfg.maxNumber}**. Xổ số dùng chung cho mọi server.\n` +
         `⏰ Xổ lúc **${scheduleLabel()}** (giờ Việt Nam)\n` +
-        `🎟️ Giá vé ${formatCoin(cfg.ticketPrice)} • tối đa ${cfg.maxTicketsPerRound} vé mỗi người mỗi kỳ`
-    )
-    .addFields(
-      { name: 'Cơ cấu giải thưởng', value: table.join('\n') },
-      {
-        name: 'Cách chơi',
-        value: [
-          '• `/veso mua` — máy chọn số ngẫu nhiên (thêm `so_luong` để mua nhiều vé)',
-          '• `/veso mua so:1,5,9,13,25,44` — tự chọn 6 số',
-          '• `/veso xem` — xem vé đã mua',
-          '• `/veso kq` — kết quả kỳ gần nhất',
-          '• `/veso lichsu` — lịch sử các kỳ',
-          '• `/veso thongke` — thống kê của riêng bạn',
-        ].join('\n'),
-      },
-      {
-        name: 'Lưu ý',
-        value: [
-          '• Sau mỗi lần xổ, Wiki Chan nhắn riêng cho tất cả người chơi dãy số trúng thưởng.',
-          '• Trúng giải được cộng thẳng vào ví và Wiki Chan nhắn riêng cho bạn.',
-          cfg.jackpotSplit ? '• Nếu có nhiều vé cùng trúng Jackpot thì chia đều giải đó.' : '• Mỗi vé trúng Jackpot nhận trọn giải.',
-        ].join('\n'),
-      },
-      {
-        name: 'Kỳ tiếp theo',
-        value: `Kỳ **#${round.roundNo}** xổ lúc <t:${unix(round.drawAt)}:F> (<t:${unix(round.drawAt)}:R>)`,
-      }
-    );
-
-  return interaction.editReply({ embeds: [embed] });
+        `🎟️ Giá vé ${formatCoin(cfg.ticketPrice)} • tối đa ${cfg.maxTicketsPerRound} vé mỗi người mỗi kỳ`,
+      fields: [
+        { name: 'Cơ cấu giải thưởng', value: table(['Giải', 'Điều kiện', 'Thưởng (WCC)', 'Cơ hội'], rows, ['left', 'left', 'right', 'right']) },
+        {
+          name: 'Cách chơi',
+          value: [
+            '• `/veso mua` — máy chọn số ngẫu nhiên (thêm `so_luong` để mua nhiều vé)',
+            '• `/veso mua so:1,5,9,13,25,44` — tự chọn 6 số',
+            '• `/veso xem` — xem vé đã mua',
+            '• `/veso kq` — kết quả kỳ gần nhất',
+            '• `/veso lichsu` — lịch sử các kỳ',
+            '• `/veso thongke` — thống kê của riêng bạn',
+          ].join('\n'),
+        },
+        {
+          name: 'Lưu ý',
+          value: [
+            '• Sau mỗi lần xổ, Wiki Chan nhắn riêng cho tất cả người chơi dãy số trúng thưởng.',
+            '• Trúng giải được cộng thẳng vào ví và Wiki Chan nhắn riêng cho bạn.',
+            cfg.jackpotSplit ? '• Nếu có nhiều vé cùng trúng Jackpot thì chia đều giải đó.' : '• Mỗi vé trúng Jackpot nhận trọn giải.',
+          ].join('\n'),
+        },
+        {
+          name: 'Kỳ tiếp theo',
+          value: `Kỳ **#${round.roundNo}** xổ lúc <t:${unix(round.drawAt)}:F> (<t:${unix(round.drawAt)}:R>)`,
+        },
+      ],
+    })
+  );
 }
 
 // ---------- /veso thongke ----------
@@ -316,37 +330,40 @@ async function stats(interaction) {
   const [s, user] = await Promise.all([getUserStats(interaction.user.id), getOrCreateUser(interaction.user)]);
   const net = s.reward - s.spent;
 
-  const lines = PRIZES.map((p) => {
+  const rows = PRIZES.map((p) => {
     const row = s.byPrize.get(p.key);
-    return `${p.emoji} **${p.name}**: ${row ? `${formatNumber(row.count)} vé — ${formatCoin(row.total)}` : 'chưa trúng'}`;
+    return [p.name, row ? formatNumber(row.count) : '0', row ? formatNumber(row.total) : '—'];
   });
 
-  const embed = new EmbedBuilder()
-    .setColor(colors.primary)
-    .setAuthor(author(interaction.user))
-    .setTitle('📊 Thống kê xổ số của bạn')
-    .addFields(
-      { name: 'Số vé đã mua', value: formatNumber(s.tickets), inline: true },
-      { name: 'Tiền mua vé', value: formatCoin(s.spent), inline: true },
-      { name: 'Tiền thưởng', value: formatCoin(s.reward), inline: true },
-      { name: 'Số vé trúng', value: formatNumber(s.wins), inline: true },
-      { name: 'Lãi/lỗ', value: `${net >= 0 ? '+' : '-'}${formatCoin(Math.abs(net))}`, inline: true },
-      { name: 'Trúng lớn nhất', value: formatCoin(s.best), inline: true },
-      { name: 'Theo từng giải', value: lines.join('\n') },
-      { name: 'Số dư hiện tại', value: formatCoin(user.balance) }
-    );
-
-  return interaction.editReply({ embeds: [embed] });
+  return editCard(
+    interaction,
+    card('info', {
+      author: author(interaction.user),
+      title: '📊 Thống kê xổ số của bạn',
+      fields: [
+        { name: 'Số vé đã mua', value: formatNumber(s.tickets), inline: true },
+        { name: 'Tiền mua vé', value: formatCoin(s.spent), inline: true },
+        { name: 'Tiền thưởng', value: formatCoin(s.reward), inline: true },
+        { name: 'Số vé trúng', value: formatNumber(s.wins), inline: true },
+        { name: 'Lãi/lỗ', value: `${net >= 0 ? '+' : '-'}${formatCoin(Math.abs(net))}`, inline: true },
+        { name: 'Trúng lớn nhất', value: formatCoin(s.best), inline: true },
+        { name: 'Theo từng giải (vé • tổng thưởng WCC)', value: table(['Giải', 'Vé', 'Thưởng'], rows, ['left', 'right', 'right']) },
+        { name: 'Số dư hiện tại', value: formatCoin(user.balance) },
+      ],
+    })
+  );
 }
 
 // ---------- /veso quay ----------
 async function forceDraw(interaction) {
   const drawn = await drawOpenRound(interaction.client, { force: true });
-  if (!drawn) return interaction.editReply('Không có kỳ xổ số nào đang mở để quay.');
+  if (!drawn) return editNotice(interaction, 'error', 'Không có kỳ xổ số nào đang mở để quay.');
 
   const round = await LotteryRound.findById(drawn._id).lean();
   if (!round.settledAt) {
-    return interaction.editReply(
+    return editNotice(
+      interaction,
+      'warning',
       `Kỳ **#${round.roundNo}** đã xổ nhưng chưa trả thưởng xong. Wiki Chan sẽ tự xử lý lại sau ít phút.`
     );
   }
@@ -354,9 +371,9 @@ async function forceDraw(interaction) {
   // Gửi thông báo cho tất cả người chơi rồi báo lại cho người vừa bấm lệnh
   const report = await notifyPlayers(interaction.client, round);
   const embed = await buildResultEmbed(round);
-  const tail = report.failed ? ` (${report.failed} người đang chặn tin nhắn riêng)` : '';
-  return interaction.editReply({
-    content: `Đã xổ kỳ **#${round.roundNo}** và gửi thông báo cho ${report.sent}/${report.total} người chơi${tail}.`,
-    embeds: [embed],
+  embed.addFields({
+    name: 'Đã gửi thông báo',
+    value: `${report.sent}/${report.total} người chơi${report.failed ? ` (${report.failed} người đang chặn tin nhắn riêng)` : ''}`,
   });
+  return interaction.editReply({ embeds: [embed] });
 }

@@ -1,8 +1,9 @@
-const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
 const User = require('../models/User');
-const { colors, currency } = require('../config');
+const { currency } = require('../config');
 const { getOrCreateUser } = require('../utils/users');
 const { formatCoin } = require('../utils/format');
+const { replyCard, replyNotice } = require('../utils/ui');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -16,7 +17,10 @@ module.exports = {
     const target = interaction.options.getUser('nguoi_choi') || interaction.user;
 
     if (target.bot) {
-      return interaction.reply({ content: 'Bot thì không có ví đâu nha 🤖', flags: MessageFlags.Ephemeral });
+      return replyNotice(interaction, 'error', 'Bot thì không có ví đâu nha.', {
+        title: '🤖 Không có ví',
+        ephemeral: true,
+      });
     }
 
     // Chỉ ghi nhận người dùng khi xem ví của chính mình
@@ -27,16 +31,15 @@ module.exports = {
 
     const balance = data ? data.balance : 0;
     const rank = data ? (await User.countDocuments({ balance: { $gt: balance } })) + 1 : null;
+    const name = target.globalName || target.username;
 
-    const embed = new EmbedBuilder()
-      .setColor(colors.success)
-      .setAuthor({
-        name: `Ví của ${target.globalName || target.username}`,
-        iconURL: target.displayAvatarURL({ size: 64 }),
-      })
-      .setDescription(formatCoin(balance))
-      .addFields({ name: 'Hạng', value: rank ? `#${rank}` : 'Chưa có', inline: true });
-
-    return interaction.reply({ embeds: [embed] });
+    return replyCard(interaction, 'success', {
+      title: `💰 Ví của ${name}`,
+      author: { name, iconURL: target.displayAvatarURL({ size: 64 }) },
+      fields: [
+        { name: 'Số dư', value: formatCoin(balance), inline: true },
+        { name: 'Hạng', value: rank ? `#${rank}` : 'Chưa có', inline: true },
+      ],
+    });
   },
 };

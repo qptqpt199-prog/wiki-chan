@@ -7,6 +7,7 @@ const LotteryRound = require('../models/LotteryRound');
 const LotteryTicket = require('../models/LotteryTicket');
 const { lottery: cfg, colors } = require('../config');
 const { formatCoin, formatNumber } = require('./format');
+const { table } = require('./ui');
 
 const VN_OFFSET = 7 * 60 * 60 * 1000; // Việt Nam UTC+7, không có giờ mùa hè
 const LOCK = 'lottery';
@@ -322,13 +323,13 @@ async function notifyWinners(client, round, tickets) {
     const best = g.tickets.reduce((a, b) => (b.reward > a.reward ? b : a));
     const hitJackpot = !!JACKPOT && best.prizeKey === JACKPOT.key;
 
-    const lines = g.tickets
-      .slice(0, 10)
-      .map((t) => {
-        const p = PRIZE_BY_KEY.get(t.prizeKey);
-        return `🎟️ \`${formatNumbers(t.numbers)}\` — ${p ? `${p.emoji} ${p.name}` : 'Trúng giải'} (+${formatNumber(t.reward)})`;
-      });
-    if (g.tickets.length > 10) lines.push(`...và ${g.tickets.length - 10} vé trúng khác`);
+    const shown = g.tickets.slice(0, 10);
+    const rows = shown.map((t) => {
+      const p = PRIZE_BY_KEY.get(t.prizeKey);
+      return [formatNumbers(t.numbers), p ? p.name : 'Trúng giải', `+${formatNumber(t.reward)}`];
+    });
+    let board = table(['Dãy số', 'Giải', 'Thưởng (WCC)'], rows, ['left', 'left', 'right']);
+    if (g.tickets.length > shown.length) board += `\n...và ${g.tickets.length - shown.length} vé trúng khác`;
 
     const u = await User.findOne({ userId }).select('balance').lean();
     const embed = new EmbedBuilder()
@@ -339,7 +340,7 @@ async function notifyWinners(client, round, tickets) {
           `Bạn trúng **${g.tickets.length} vé**, tổng thưởng ${formatCoin(g.total)}.`
       )
       .addFields(
-        { name: 'Vé trúng thưởng', value: lines.join('\n').slice(0, 1024) },
+        { name: 'Vé trúng thưởng', value: board.slice(0, 1024) },
         { name: 'Số dư hiện tại', value: formatCoin(u ? u.balance : g.total) }
       );
     await sendDM(client, userId, embed);
@@ -350,17 +351,17 @@ async function notifyWinners(client, round, tickets) {
 const getWinners = (roundNo, limit = 40) =>
   LotteryTicket.find({ roundNo, status: 'won' }).sort({ reward: -1, _id: 1 }).limit(limit).lean();
 
-/** 1 dòng vé kèm kết quả: số trùng được đánh dấu ✅ */
-function ticketResultLine(ticket, drawn) {
+/** Một dòng kết quả của vé để xếp vào bảng: [dãy số, các số trùng, kết quả] */
+function ticketResultRow(ticket, drawn) {
   const set = new Set(drawn);
-  const nums = ticket.numbers.map((n) => (set.has(n) ? `✅**${pad2(n)}**` : pad2(n))).join(' ');
+  const hit = ticket.numbers.filter((n) => set.has(n));
   const prize = PRIZE_BY_KEY.get(ticket.prizeKey);
-  const tail = prize
-    ? ` — ${prize.emoji} ${prize.name} (+${formatNumber(ticket.reward)})`
+  const result = prize
+    ? `${prize.name} +${formatNumber(ticket.reward)}`
     : ticket.status === 'pending'
-      ? ' — chờ xổ'
-      : ` — trùng ${ticket.matches} số, không trúng`;
-  return `🎟️ ${nums}${tail}`;
+      ? 'chờ xổ'
+      : 'không trúng';
+  return [formatNumbers(ticket.numbers), hit.length ? formatNumbers(hit) : '—', result];
 }
 
 /** Embed kết quả của 1 kỳ đã xổ (dùng khi người chơi bấm /veso kq) */
@@ -368,21 +369,24 @@ async function buildResultEmbed(round, winners = null) {
   const list = winners || (await getWinners(round.roundNo));
   const next = await LotteryRound.findOne({ status: 'open' }).sort({ roundNo: -1 }).lean();
 
-  const lines = PRIZES.map((p) => {
+  const rows = PRIZES.map((p) => {
     const sum = (round.prizeSummary || []).find((s) => s.prizeKey === p.key);
     const count = sum ? sum.count : 0;
     // Không có ai trúng thì hiện giá trị giải của kỳ đó (Jackpot có thể được cộng dồn)
     const amount = count ? sum.amount : p === JACKPOT ? round.jackpot : p.reward;
-    const label = `${p.emoji} **${p.name}** (trùng ${p.matches} số) — ${formatCoin(amount)}`;
-    if (!count) return `${label}: không có ai trúng`;
-    const who = list
-      .filter((w) => w.prizeKey === p.key)
+    return [p.name, String(p.matches), formatNumber(amount), formatNumber(count)];
+  });
+
+  const winnersByPrize = PRIZES.map((p) => {
+    const who = list.filter((w) => w.prizeKey === p.key);
+    if (!who.length) return null;
+    const names = who
       .slice(0, 5)
       .map((w) => `<@${w.userId}>`)
       .join(', ');
-    const more = count > 5 ? ` và ${count - 5} vé khác` : '';
-    return `${label}: ${who}${more}`;
-  });
+    const more = who.length > 5 ? ` và ${who.length - 5} vé khác` : '';
+    return `${p.emoji} **${p.name}**: ${names}${more}`;
+  }).filter(Boolean);
 
   const embed = new EmbedBuilder()
     .setColor(round.winnerCount ? colors.success : colors.primary)
@@ -392,7 +396,14 @@ async function buildResultEmbed(round, winners = null) {
       { name: 'Vé tham gia', value: formatNumber(round.ticketCount), inline: true },
       { name: 'Vé trúng giải', value: formatNumber(round.winnerCount), inline: true },
       { name: 'Tổng giải thưởng', value: formatCoin(round.totalPaid), inline: true },
-      { name: 'Danh sách trúng giải', value: lines.join('\n').slice(0, 1024) }
+      {
+        name: 'Cơ cấu giải thưởng kỳ này',
+        value: table(['Giải', 'Trùng', 'Thưởng (WCC)', 'Vé trúng'], rows, ['left', 'right', 'right', 'right']),
+      },
+      {
+        name: 'Người trúng giải',
+        value: winnersByPrize.length ? winnersByPrize.join('\n').slice(0, 1024) : 'Kỳ này chưa có vé nào trúng giải.',
+      }
     );
 
   if (next) {
@@ -614,5 +625,5 @@ module.exports = {
   buildResultEmbed,
   buildNotifyEmbed,
   notifyPlayers,
-  ticketResultLine,
+  ticketResultRow,
 };
