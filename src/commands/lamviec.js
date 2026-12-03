@@ -91,7 +91,7 @@ module.exports = {
       new StringSelectMenuBuilder()
         .setCustomId('lamviec_select')
         .setPlaceholder('Chọn một việc để làm ca tự do…')
-        .addChoices(...choices)
+        .addOptions(...choices)
     );
 
     return interaction.editReply({

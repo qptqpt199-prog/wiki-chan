@@ -74,7 +74,7 @@ module.exports = {
       new StringSelectMenuBuilder()
         .setCustomId('hoc_select')
         .setPlaceholder('Chọn bằng để học một buổi…')
-        .addChoices(...choices)
+        .addOptions(...choices)
     );
 
     return interaction.editReply({

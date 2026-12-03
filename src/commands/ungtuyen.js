@@ -84,7 +84,7 @@ module.exports = {
       new StringSelectMenuBuilder()
         .setCustomId('ungtuyen_select')
         .setPlaceholder('Chọn một việc để ứng tuyển…')
-        .addChoices(...choices)
+        .addOptions(...choices)
     );
 
     return interaction.editReply({
