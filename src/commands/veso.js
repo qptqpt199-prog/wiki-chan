@@ -290,7 +290,7 @@ async function prizes(interaction) {
   return editCard(
     interaction,
     card('info', {
-      title: '🎰 Xổ số Wiki Chan',
+      title: '🎰 Xổ số An Giang',
       description:
         `Mỗi vé gồm **${cfg.pick} số** từ **1 đến ${cfg.maxNumber}**. Xổ số dùng chung cho mọi server.\n` +
         `⏰ Xổ lúc **${scheduleLabel()}** (giờ Việt Nam)\n` +
