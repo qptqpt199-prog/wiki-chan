@@ -478,7 +478,7 @@ function formatDurationMs(ms) {
 }
 
 const degreeName = (key) => DEGREE_BY_KEY.get(key)?.name || key;
-const degreeShort = (key) => (key ? DEGREE_BY_KEY.get(key)?.short || key : 'Không');
+const degreeShort = (key) => (key ? DEGREE_BY_KEY.get(key)?.short || key : 'Không yêu cầu bằng');
 const companyOf = (job) => COMPANY_BY_KEY.get(job.company);
 const companyName = (job) => companyOf(job)?.name || job.company;
 
@@ -500,7 +500,7 @@ function jobTable(jobs, start = 0) {
     degreeShort(job.degree),
   ]);
   return table(
-    ['#', 'Việc', 'Công ty', 'Loại', 'Hạn', 'Lương/ca', 'Bằng'],
+    ['#', 'Việc', 'Công ty', 'Loại', 'Hạn', 'Lương/ca', 'Bằng yêu cầu'],
     rows,
     ['right', 'left', 'left', 'left', 'left', 'right', 'left']
   );

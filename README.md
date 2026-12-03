@@ -101,7 +101,9 @@ KJT công bố đơn tuyển từ các công ty đối tác. Mỗi việc có lo
 12. 📺 Điện máy Hồng hà — Bán lẻ
 13. 🏪 Công ty LLK (công ty vô danh) — Bán lẻ
 
-**Công việc ngắn hạn không yêu cầu bằng cấp** (phù hợp người chưa có tiền học bằng): Dệt mai thủ công nghiệp gian gian, Bắt óc vít linh kiện (FPC), Thu ngân (LLK), Thủ kho gạo, Đóng lốp thủy sản, Shipper giao hàng, Nhân viên kho vật tư, Lái tải nội bộ, Nhân viên đậu phòng, Nhân viên giao hàng, Nhân viên kho hàng. Mọi công việc này miễn phí hồ sơ và không yêu cầu bằng cấp.
+**Công việc ngắn hạn không yêu cầu bằng cấp** (phù hợp người chưa có tiền học bằng): Dệt mai thủ công nghiệp gian gian, Bắt óc vít linh kiện (FPC), Thu ngân (LLK), Thủ kho gạo, Đóng lốp thủy sản, Shipper giao hàng, Nhân viên kho vật tư, Lái tải nội bộ, Nhân viên đậu phòng, Nhân viên giao hàng, Nhân viên kho hàng. Mọi công việc này miễn phí hồ sơ và không yêu cầu bằng cấp. Các công việc này được đánh dấu **🆓 Không yêu cầu bằng** và đặt lên đầu danh sách khi dùng `/timviec` và `/ungtuyen`.
+
+Mọi công việc khác đều hiển thị rõ **bằng cấp yêu cầu** (Tiểu học, THCS, THPT, Cao đẳng, Đại học, Thạc sĩ, Tiến sĩ) ở mỗi mục, để bạn biết trước cần học bằng gì trước khi ứng tuyển.
 
 ## Giao diện tin nhắn
 

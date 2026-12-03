@@ -9,6 +9,8 @@
 //   fee      phí hồ sơ nộp cho KJT khi ứng tuyển
 //   bonus    thưởng khi hoàn thành hợp đồng (đủ số ca tối thiểu)
 // Thêm công ty hoặc việc mới chỉ cần thêm vào hai mảng dưới đây.
+//
+// Lưu ý: công việc không yêu cầu bằng (degree = null) được đặt lên đầu danh sách để người chơi dễ tìm.
 
 const COMPANIES = [
   { key: 'luagao', name: 'Lúa Gạo VinaRice', emoji: '🌾', industry: 'Nông sản', desc: 'Tập đoàn VinaFTY — xay xát, đóng gói và xuất khẩu gạo.' },
@@ -27,6 +29,39 @@ const COMPANIES = [
 ];
 
 const JOBS = [
+  // ========== Việc ngắn hạn KHÔNG yêu cầu bằng cấp (đặt lên đầu để dễ tìm) ==========
+
+  // Tập Đoàn Công Nghiệp Thủ Công Tây Tạng
+  { key: 'detmay_thucong', company: 'detmay', title: 'Dệt mai thủ công nghiệp gian gian', type: 'short', termDays: 14, salary: 110, degree: null, exp: 0, fee: 0, bonus: 300, desc: 'Dệt may thủ công tại xưởng gia gian, không yêu cầu bằng cấp.' },
+
+  // Tập đoàn đa quốc gia FPC — CCD Công nghiệp
+  { key: 'fpc_vit', company: 'congnghe', title: 'Bắt óc vít linh kiện', type: 'short', termDays: 21, salary: 140, degree: null, exp: 0, fee: 0, bonus: 400, desc: 'Lắp ráp và bắt óc vít linh kiện tại Khu công nghiệp công nghệ cao FPC, không yêu cầu bằng cấp.' },
+
+  // Công ty LLK (vô danh)
+  { key: 'llk_thungan', company: 'llk', title: 'Thu ngân', type: 'short', termDays: 7, salary: 120, degree: null, exp: 0, fee: 0, bonus: 250, desc: 'Làm thu ngân tại công ty LLK, không yêu cầu bằng cấp.' },
+  { key: 'llk_khohang', company: 'llk', title: 'Nhân viên kho hàng', type: 'short', termDays: 7, salary: 110, degree: null, exp: 0, fee: 0, bonus: 250, desc: 'Sắp xếp hàng hóa trong kho tại Công ty LLK, không yêu cầu bằng cấp.' },
+
+  // Lúa Gạo VinaRice
+  { key: 'luagao_tukho', company: 'luagao', title: 'Thủ kho gạo', type: 'short', termDays: 10, salary: 130, degree: null, exp: 0, fee: 0, bonus: 350, desc: 'Nhập xuất kho gạo tại Lúa Gạo VinaRice, không yêu cầu bằng cấp.' },
+
+  // JinFPS
+  { key: 'thuysan_donglop', company: 'thuysan', title: 'Đóng lốp thủy sản', type: 'short', termDays: 14, salary: 140, degree: null, exp: 0, fee: 0, bonus: 450, desc: 'Đóng lốp và đóng gói sản phẩm thủy sản tại JinFPS, không yêu cầu bằng cấp.' },
+
+  // CFFood
+  { key: 'caphe_shipper', company: 'caphe', title: 'Shipper giao hàng', type: 'short', termDays: 7, salary: 110, degree: null, exp: 0, fee: 0, bonus: 300, desc: 'Giao hàng thức ăn và đồ uống cho CFFood, không yêu cầu bằng cấp.' },
+
+  // Tập đoàn xây dựng Thạnh Thế
+  { key: 'xaydung_vattu', company: 'xaydung', title: 'Nhân viên kho vật tư', type: 'short', termDays: 14, salary: 150, degree: null, exp: 0, fee: 0, bonus: 500, desc: 'Quản lý và phân phối vật tư xây dựng tại Tập đoàn Thạnh Thế, không yêu cầu bằng cấp.' },
+
+  // Vận Tải Công minh
+  { key: 'vantai_laitai', company: 'vantai', title: 'Lái tải nội bộ', type: 'short', termDays: 10, salary: 160, degree: null, exp: 0, fee: 0, bonus: 500, desc: 'Lái xe tải nội bộ cho Vận Tải Công minh, không yêu cầu bằng cấp.' },
+
+  // Mường Thanh
+  { key: 'khachsan_dauphong', company: 'khachsan', title: 'Nhân viên đậu phòng', type: 'short', termDays: 14, salary: 130, degree: null, exp: 0, fee: 0, bonus: 400, desc: 'Đậu xe và chào đón khách hàng tại Mường Thanh, không yêu cầu bằng cấp.' },
+
+  // Điện máy Hồng hà
+  { key: 'dienmay_giaohang', company: 'dienmay', title: 'Nhân viên giao hàng', type: 'short', termDays: 14, salary: 140, degree: null, exp: 0, fee: 0, bonus: 400, desc: 'Giao hàng thiết bị điện máy cho Điện máy Hồng hà, không yêu cầu bằng cấp.' },
+
   // ========== Việc yêu cầu bằng cấp ==========
 
   // Lúa Gạo VinaRice
@@ -77,27 +112,6 @@ const JOBS = [
   // Điện máy Hồng hà
   { key: 'dienmay_banhang', company: 'dienmay', title: 'Nhân viên bán hàng', type: 'short', termDays: 14, salary: 190, degree: 'thcs', exp: 0, fee: 50, bonus: 500, desc: 'Tư vấn và bán thiết bị điện máy.' },
   { key: 'dienmay_kythuat', company: 'dienmay', title: 'Kỹ thuật viên sửa chữa', type: 'long', termDays: 180, salary: 400, degree: 'thpt', exp: 30, fee: 150, bonus: 8000, desc: 'Sửa chữa và bảo hành thiết bị.' },
-
-  // ========== Việc ngắn hạn KHÔNG yêu cầu bằng cấp ==========
-
-  // Tập Đoàn Công Nghiệp Thủ Công Tây Tạng
-  { key: 'detmay_thucong', company: 'detmay', title: 'Dệt mai thủ công nghiệp gian gian', type: 'short', termDays: 14, salary: 110, degree: null, exp: 0, fee: 0, bonus: 300, desc: 'Dệt may thủ công tại xưởng gia gian, không yêu cầu bằng cấp.' },
-
-  // Tập đoàn đa quốc gia FPC — CCD Công nghiệp
-  { key: 'fpc_vit', company: 'congnghe', title: 'Bắt óc vít linh kiện', type: 'short', termDays: 21, salary: 140, degree: null, exp: 0, fee: 0, bonus: 400, desc: 'Lắp ráp và bắt óc vít linh kiện tại Khu công nghiệp công nghệ cao FPC, không yêu cầu bằng cấp.' },
-
-  // Công ty LLK (vô danh)
-  { key: 'llk_thungan', company: 'llk', title: 'Thu ngân', type: 'short', termDays: 7, salary: 120, degree: null, exp: 0, fee: 0, bonus: 250, desc: 'Làm thu ngân tại công ty LLK, không yêu cầu bằng cấp.' },
-
-  // Thêm nhiều việc không bằng cấp khác do KJT quảng bá
-  { key: 'luagao_tukho', company: 'luagao', title: 'Thủ kho gạo', type: 'short', termDays: 10, salary: 130, degree: null, exp: 0, fee: 0, bonus: 350, desc: 'Nhập xuất kho gạo tại Lúa Gạo VinaRice, không yêu cầu bằng cấp.' },
-  { key: 'thuysan_donglop', company: 'thuysan', title: 'Đóng lốp thủy sản', type: 'short', termDays: 14, salary: 140, degree: null, exp: 0, fee: 0, bonus: 450, desc: 'Đóng lốp và đóng gói sản phẩm thủy sản tại JinFPS, không yêu cầu bằng cấp.' },
-  { key: 'caphe_shipper', company: 'caphe', title: 'Shipper giao hàng', type: 'short', termDays: 7, salary: 110, degree: null, exp: 0, fee: 0, bonus: 300, desc: 'Giao hàng thức ăn và đồ uống cho CFFood, không yêu cầu bằng cấp.' },
-  { key: 'xaydung_vattu', company: 'xaydung', title: 'Nhân viên kho vật tư', type: 'short', termDays: 14, salary: 150, degree: null, exp: 0, fee: 0, bonus: 500, desc: 'Quản lý và phân phối vật tư xây dựng tại Tập đoàn Thạnh Thế, không yêu cầu bằng cấp.' },
-  { key: 'vantai_laitai', company: 'vantai', title: 'Lái tải nội bộ', type: 'short', termDays: 10, salary: 160, degree: null, exp: 0, fee: 0, bonus: 500, desc: 'Lái xe tải nội bộ cho Vận Tải Công minh, không yêu cầu bằng cấp.' },
-  { key: 'khachsan_dauphong', company: 'khachsan', title: 'Nhân viên đậu phòng', type: 'short', termDays: 14, salary: 130, degree: null, exp: 0, fee: 0, bonus: 400, desc: 'Đậu xe và chào đón khách hàng tại Mường Thanh, không yêu cầu bằng cấp.' },
-  { key: 'dienmay_giaohang', company: 'dienmay', title: 'Nhân viên giao hàng', type: 'short', termDays: 14, salary: 140, degree: null, exp: 0, fee: 0, bonus: 400, desc: 'Giao hàng thiết bị điện máy cho Điện máy Hồng hà, không yêu cầu bằng cấp.' },
-  { key: 'llk_khohang', company: 'llk', title: 'Nhân viên kho hàng', type: 'short', termDays: 7, salary: 110, degree: null, exp: 0, fee: 0, bonus: 250, desc: 'Sắp xếp hàng hóa trong kho tại Công ty LLK, không yêu cầu bằng cấp.' },
 ];
 
 const COMPANY_BY_KEY = new Map(COMPANIES.map((c) => [c.key, c]));
@@ -120,7 +134,15 @@ function termLabel(job) {
 const jobLabel = (job) => `${COMPANY_BY_KEY.get(job.company)?.name || job.company} — ${job.title}`;
 
 /** Tên hiển thị trong danh sách chọn việc (giới hạn 100 ký tự của Discord) */
-const jobChoiceName = (job) => `${jobLabel(job)} (${typeLabel(job).toLowerCase()})`.slice(0, 100);
+const jobChoiceName = (job) => {
+  const degreeTag = job.degree ? `• ${degreeName(job.degree)}` : '🆓 Không yêu cầu bằng';
+  return `${jobLabel(job)} — ${degreeTag} (${typeLabel(job).toLowerCase()})`.slice(0, 100);
+};
+
+/** Tên bằng cấp ngắn (dùng trong bảng) */
+function degreeName(key) {
+  return DEGREE_SHORT[key] || key;
+}
 
 /** Bỏ dấu và đưa về chữ thường để tìm kiếm không phân biệt dấu */
 const fold = (text) =>
@@ -131,6 +153,17 @@ const fold = (text) =>
     .replace(/Đ/g, 'D')
     .toLowerCase()
     .trim();
+
+// Map bằng cấp ngắn cho hiển thị (không cần import education.js để tránh tròn dependencies)
+const DEGREE_SHORT = {
+  tieu_hoc: 'Tiểu học',
+  thcs: 'THCS',
+  thpt: 'THPT',
+  cao_dang: 'Cao đẳng',
+  dai_hoc: 'Đại học',
+  thac_si: 'Thạc sĩ',
+  tien_si: 'Tiến sĩ',
+};
 
 module.exports = {
   COMPANIES,
@@ -143,4 +176,6 @@ module.exports = {
   jobLabel,
   jobChoiceName,
   fold,
+  degreeName,
+  DEGREE_SHORT,
 };
