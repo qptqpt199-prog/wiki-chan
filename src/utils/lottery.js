@@ -416,7 +416,7 @@ async function buildResultEmbed(round, winners = null) {
 }
 
 // ---------- Thông báo kết quả ----------
-/** Tin nhắn gửi cho mọi người chơi sau mỗi lần xổ: xổ lần thứ mấy + dãy số trúng thưởng */
+/** Tin nhắn gửi cho người đã mua vé sau mỗi lần xổ: xổ lần thứ mấy + dãy số trúng thưởng */
 function buildNotifyEmbed(round) {
   return new EmbedBuilder()
     .setColor(colors.primary)
@@ -427,8 +427,8 @@ function buildNotifyEmbed(round) {
 const inflight = new Map();
 
 /**
- * Gửi thông báo kết quả cho tất cả người chơi qua tin nhắn riêng.
- * Người trúng giải đã được nhắn riêng lúc trả thưởng nên không gửi trùng.
+ * Gửi thông báo kết quả qua tin nhắn riêng cho người đã mua vé của kỳ đó
+ * (theo `notifyAudience` trong config). Người trúng giải đã được nhắn riêng lúc trả thưởng nên không gửi trùng.
  * @returns {{ total: number, sent: number, failed: number }}
  */
 function notifyPlayers(client, round) {

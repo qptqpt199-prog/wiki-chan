@@ -144,9 +144,9 @@ module.exports = {
     jackpotRollover: false,
 
     // Sau mỗi lần xổ, bot nhắn riêng cho người chơi dãy số trúng thưởng và lần xổ thứ mấy.
+    // 'buyers' = chỉ những người đã mua vé của kỳ đó (mặc định)
     // 'all'    = mọi người chơi đã từng dùng bot
-    // 'buyers' = chỉ những người mua vé của kỳ đó (đỡ spam khi server đông)
-    notifyAudience: 'all',
+    notifyAudience: 'buyers',
     notifyDelayMs: 500, // nghỉ 0,5 giây giữa 2 tin nhắn để không bị Discord giới hạn tốc độ
 
     historySize: 10, // số kỳ gần nhất hiện ở /veso lichsu
