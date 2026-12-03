@@ -158,6 +158,33 @@ module.exports = {
     cacheMs: 30 * 1000, // cache API 30 giây
   },
 
+  jobs: {
+    agency: 'KJT', // trung tâm giới thiệu việc làm: quảng bá đơn tuyển của các công ty đối tác
+    agencyEmoji: '📋',
+
+    shiftCooldownMs: 30 * 60 * 1000, // nghỉ 30 phút giữa hai ca làm
+    studyCooldownMs: 5 * 60 * 1000, // nghỉ 5 phút giữa hai buổi học
+    examCooldownMs: 15 * 60 * 1000, // nghỉ 15 phút giữa hai lần thi
+    applyCooldownMs: 10 * 60 * 1000, // nghỉ 10 phút giữa hai lần nộp hồ sơ
+    quitCooldownMs: 60 * 60 * 1000, // nghỉ 1 giờ sau khi bỏ việc mới được ứng tuyển lại
+
+    examQuestions: 6, // số câu hỏi mỗi lần thi
+    examPassCount: 5, // số câu đúng tối thiểu để đỗ
+    examTimeMs: 90 * 1000, // thời gian làm bài thi
+    examMaxFails: 3, // trượt 3 lần liên tiếp thì phải học bù rồi mới được thi lại
+    examRelearnSessions: 2, // số buổi phải học bù sau khi trượt quá số lần cho phép
+
+    degreeBonusPct: 3, // phụ cấp lương (%) cho mỗi bậc bằng cao hơn yêu cầu của việc
+    freelanceRate: 0.5, // ca tự do (chưa ký hợp đồng) chỉ được 50% lương đăng tuyển
+    shiftMinShifts: 10, // hợp đồng dài hạn cần tối thiểu 10 ca để được thưởng
+    shortMinShifts: 3, // hợp đồng ngắn hạn cần tối thiểu 3 ca để được thưởng
+    expPerShift: 1, // kinh nghiệm cộng mỗi ca làm
+    maxEventsPerShift: 2, // số biến cố tối đa mỗi ca
+
+    sweeperIntervalMs: 5 * 60 * 1000, // quét hợp đồng hết hạn mỗi 5 phút
+    pageSize: 6, // số việc mỗi trang
+  },
+
   colors: {
     primary: 0xf9a8d4, // hồng pastel
     success: 0xc4b5fd, // tím pastel
