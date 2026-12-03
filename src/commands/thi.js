@@ -89,7 +89,7 @@ module.exports = {
       new StringSelectMenuBuilder()
         .setCustomId('thi_select')
         .setPlaceholder('Chọn bằng để thi…')
-        .addChoices(...choices)
+        .addOptions(...choices)
     );
 
     return interaction.editReply({

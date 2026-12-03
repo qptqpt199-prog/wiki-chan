@@ -45,7 +45,7 @@ module.exports = {
 
     const embed = card('info', {
       title: '💼 Danh sách việc làm đang tuyển',
-      description: `Có **${list.length}** việc làm. Dùng các mục dưới để chọn việc xem chi tiết, hoặc dùng `/ungtuyen` để nộp hồ sơ.\nKinh nghiệm của bạn: ${profile.shifts} ca.`,
+      description: `Có **${list.length}** việc làm. Dùng các mục dưới để chọn việc xem chi tiết, hoặc dùng \`/ungtuyen\` để nộp hồ sơ.\nKinh nghiệm của bạn: ${profile.shifts} ca.`,
       footer: `Dữ liệu từ ${cfg.agency} • ${new Date().toLocaleDateString('vi-VN')}`,
     });
 
@@ -60,7 +60,7 @@ module.exports = {
       new StringSelectMenuBuilder()
         .setCustomId('timviec_select')
         .setPlaceholder('Chọn một việc để xem chi tiết…')
-        .addChoices(...choices)
+        .addOptions(...choices)
     );
 
     return interaction.editReply({ embeds: [embed], components: [row] });
