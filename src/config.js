@@ -114,6 +114,45 @@ module.exports = {
     ],
   },
 
+  lottery: {
+    // Giờ xổ số theo giờ Việt Nam (UTC+7). Mặc định 16:00 mỗi ngày.
+    // Muốn xổ mỗi 4 tiếng thì đổi thành: [0, 4, 8, 12, 16, 20]
+    drawHours: [16],
+    drawMinute: 0,
+    sweepIntervalMs: 30 * 1000, // quét mỗi 30 giây để xổ đúng giờ
+
+    pick: 6, // số lượng số trên mỗi vé
+    maxNumber: 45, // các số từ 1 đến 45 (giống Vietlott Mega 6/45)
+
+    ticketPrice: 500, // giá 1 vé
+    maxPerBuy: 10, // mỗi lần mua tối đa 10 vé
+    maxTicketsPerRound: 50, // mỗi người tối đa 50 vé mỗi kỳ
+    cooldownMs: 3 * 1000, // 3 giây mỗi lần mua
+
+    // Giải thưởng theo số lượng số trùng với kết quả.
+    // Sửa reward tại đây (vé đã mua vẫn tính theo cấu hình lúc xổ).
+    prizes: [
+      { key: 'jackpot', emoji: '💎', name: 'Jackpot', matches: 6, reward: 2_000_000_000 },
+      { key: 'first', emoji: '🥇', name: 'Giải nhất', matches: 5, reward: 500_000 },
+      { key: 'second', emoji: '🥈', name: 'Giải nhì', matches: 4, reward: 15_000 },
+      { key: 'third', emoji: '🥉', name: 'Giải ba', matches: 3, reward: 1_500 },
+    ],
+
+    // Nhiều vé cùng trúng Jackpot trong một kỳ thì chia đều giải.
+    jackpotSplit: true,
+    // Không ai trúng Jackpot thì giữ nguyên số tiền đó cho kỳ sau (thay vì reset về 2 tỷ).
+    jackpotRollover: false,
+
+    // Sau mỗi lần xổ, bot nhắn riêng cho người chơi dãy số trúng thưởng và lần xổ thứ mấy.
+    // 'all'    = mọi người chơi đã từng dùng bot
+    // 'buyers' = chỉ những người mua vé của kỳ đó (đỡ spam khi server đông)
+    notifyAudience: 'all',
+    notifyDelayMs: 500, // nghỉ 0,5 giây giữa 2 tin nhắn để không bị Discord giới hạn tốc độ
+
+    historySize: 10, // số kỳ gần nhất hiện ở /veso lichsu
+    announceWithinMs: 60 * 60 * 1000, // kỳ đã xổ mà chưa kịp gửi thông báo: bật lại bot trong 1 giờ sẽ gửi nốt
+  },
+
   leaderboard: {
     size: 10,
     cacheMs: 30 * 1000, // cache API 30 giây
