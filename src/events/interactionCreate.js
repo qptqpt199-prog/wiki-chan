@@ -11,6 +11,7 @@ const { card, editCard, editNotice } = require('../utils/ui');
 const JobContract = require('../models/JobContract');
 const { formatCoin } = require('../utils/format');
 const User = require('../models/User');
+const { handleVerifyButton, handleVerifyModal } = require('../protection/automod/captcha');
 
 /**
  * Xử lý select menu: lamviec_select (chọn việc làm tự do)
@@ -239,8 +240,20 @@ module.exports = {
 
     // Button
     if (interaction.isButton()) {
+      if (interaction.customId.startsWith('verify:')) {
+        try { await handleVerifyButton(interaction); } catch (e) { console.error('[Captcha] button:', e.message); }
+        return;
+      }
       if (thiModule.handleButton && (await thiModule.handleButton(interaction))) return;
       if (nghiviecModule.handleButton && (await nghiviecModule.handleButton(interaction))) return;
+      return;
+    }
+
+    // Modal (Captcha)
+    if (interaction.isModalSubmit()) {
+      if (interaction.customId.startsWith('verify_modal:')) {
+        try { await handleVerifyModal(interaction); } catch (e) { console.error('[Captcha] modal:', e.message); }
+      }
       return;
     }
 
