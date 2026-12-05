@@ -1,0 +1,42 @@
+name: Cai bo bao ve tu PSF-Bot
+
+# Chạy thủ công: Actions -> Cai bo bao ve tu PSF-Bot -> Run workflow
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout wiki-chan
+        uses: actions/checkout@v4
+
+      - name: Tai bo bao ve tu PSF-Bot va gop vao src
+        run: |
+          set -e
+          curl -L --fail -o /tmp/psf-bot.zip "https://github.com/qptqpt199-prog/PSF-Bot/archive/refs/heads/arena/67367dba-psf-bot.zip"
+          rm -rf /tmp/psf-bot-src
+          mkdir -p /tmp/psf-bot-src
+          unzip -q /tmp/psf-bot.zip -d /tmp/psf-bot-src
+          SRC_DIR=$(find /tmp/psf-bot-src -maxdepth 1 -type d -name 'PSF-Bot-*' | head -n 1)
+          if [ -z "$SRC_DIR" ]; then
+            echo "Khong tim thay thu muc PSF-Bot"
+            exit 1
+          fi
+          cp -R "$SRC_DIR/wiki-chan-protection/src/." ./src/
+          echo "Da copy bo bao ve vao src/"
+
+      - name: Commit va push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Khong co thay doi."
+          else
+            git commit -m "Gop bo bao ve may chu tu PSF-Bot"
+            git push
+          fi
