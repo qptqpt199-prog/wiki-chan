@@ -10,10 +10,16 @@ const { connectDatabase } = require('./database');
 const { loadCommands } = require('./commands');
 const { registerCommands } = require('./deploy-commands');
 const { startServer } = require('./server');
+const { loadProtectionConfigs, flushProtectionConfigs } = require('./protection/store');
 
 // Không để lỗi vặt làm sập bot
 process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
 process.on('uncaughtException', (err) => console.error('[uncaughtException]', err));
+
+// Lưu nốt cấu hình bảo vệ trước khi Render tắt/restart.
+process.on('SIGTERM', () => {
+  flushProtectionConfigs().finally(() => process.exit(0));
+});
 
 function loadEvents(client, dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -42,6 +48,7 @@ async function main() {
   startServer();
 
   await connectDatabase();
+  await loadProtectionConfigs();
 
   const client = new Client({
     intents: [

@@ -1,6 +1,6 @@
 'use strict';
 const { SlashCommandBuilder, PermissionsBitField, EmbedBuilder } = require('discord.js');
-const { getGuildConfig } = require('../../protection/store');
+const { getGuildConfig, saveGuildConfig } = require('../../protection/store');
 const { checkStaff } = require('../../protection/utils/permissions');
 const { successEmbed, errorEmbed, baseEmbed } = require('../../protection/utils/embeds');
 const config = require('../../protection/config');
@@ -69,21 +69,25 @@ module.exports = {
     const cfg = getGuildConfig(interaction.guild.id);
     if (!(await checkStaff(interaction, cfg))) return;
     const sub = interaction.options.getSubcommand();
+    const save = () => saveGuildConfig(interaction.guild.id);
 
     if (sub === 'automod') {
       const feature = interaction.options.getString('feature', true);
       const enabled = interaction.options.getBoolean('enabled', true);
       cfg.automod[feature].enabled = enabled;
+      save();
       return interaction.reply({ embeds: [successEmbed('Đã cập nhật', `${config.automodFeatureLabels[feature]}: **${enabled ? 'BẬT ✅' : 'TẮT ❌'}**`)] });
     }
     if (sub === 'logchannel') {
       const ch = interaction.options.getChannel('channel', true);
       cfg.logChannelId = ch.id;
+      save();
       return interaction.reply({ embeds: [successEmbed('Đã đặt kênh log', `Kênh log: <#${ch.id}>`)] });
     }
     if (sub === 'modrole') {
       const role = interaction.options.getRole('role', true);
       cfg.modRoleId = role.id;
+      save();
       return interaction.reply({ embeds: [successEmbed('Đã đặt mod role', `Role mod: ${role} — role này được miễn AutoMod.`)] });
     }
     if (sub === 'captcha') {
@@ -96,6 +100,7 @@ module.exports = {
       if (verified) cfg.captcha.verifiedRoleId = verified.id;
       if (channel) cfg.captcha.channelId = channel.id;
       if (timeout) cfg.captcha.timeout = timeout;
+      save();
       return interaction.reply({ embeds: [successEmbed('Đã cập nhật Captcha', `Captcha: **${cfg.captcha.enabled ? 'BẬT' : 'TẮT'}**\nChưa verify: ${cfg.captcha.unverifiedRoleId ? `<@&${cfg.captcha.unverifiedRoleId}>` : 'chưa đặt'}\nĐã verify: ${cfg.captcha.verifiedRoleId ? `<@&${cfg.captcha.verifiedRoleId}>` : 'chưa đặt'}\nKênh: ${cfg.captcha.channelId ? `<#${cfg.captcha.channelId}>` : 'chưa đặt'}\nTimeout: ${cfg.captcha.timeout}s`)] });
     }
     if (sub === 'raid') {
@@ -104,6 +109,7 @@ module.exports = {
       const window = interaction.options.getInteger('window');
       if (maxjoins) cfg.raid.maxJoins = maxjoins;
       if (window) cfg.raid.window = window * 1000;
+      save();
       return interaction.reply({ embeds: [successEmbed('Đã cập nhật Anti Raid', `Anti Raid: **${cfg.raid.enabled ? 'BẬT' : 'TẮT'}**\n> ${cfg.raid.maxJoins} join / ${cfg.raid.window / 1000}s -> lockdown`)] });
     }
     if (sub === 'antinuke') {
@@ -112,6 +118,7 @@ module.exports = {
       const window = interaction.options.getInteger('window');
       if (limit) cfg.antiNuke.limit = limit;
       if (window) cfg.antiNuke.window = window * 1000;
+      save();
       return interaction.reply({ embeds: [successEmbed('Đã cập nhật Anti Nuke', `Anti Nuke: **${cfg.antiNuke.enabled ? 'BẬT' : 'TẮT'}**\n> ${cfg.antiNuke.limit} hành động phá hoại / ${cfg.antiNuke.window / 1000}s -> ban + lockdown`)] });
     }
     if (sub === 'antialt') {
@@ -120,12 +127,14 @@ module.exports = {
       const action = interaction.options.getString('action');
       if (minage !== null) cfg.antiAlt.minAccountAgeDays = minage;
       if (action) cfg.antiAlt.action = action;
+      save();
       return interaction.reply({ embeds: [successEmbed('Đã cập nhật Anti Alt', `Anti Alt: **${cfg.antiAlt.enabled ? 'BẬT' : 'TẮT'}**\n> Tài khoản < ${cfg.antiAlt.minAccountAgeDays} ngày -> ${cfg.antiAlt.action}`)] });
     }
     if (sub === 'joinleave') {
       cfg.joinLeave.enabled = interaction.options.getBoolean('enabled', true);
       const maxcycles = interaction.options.getInteger('maxcycles');
       if (maxcycles) cfg.joinLeave.maxCycles = maxcycles;
+      save();
       return interaction.reply({ embeds: [successEmbed('Đã cập nhật Anti Join Leave', `Anti Join Leave: **${cfg.joinLeave.enabled ? 'BẬT' : 'TẮT'}**\n> Quá ${cfg.joinLeave.maxCycles} vòng join-leave -> ban`)] });
     }
     if (sub === 'compromised') {
@@ -133,6 +142,7 @@ module.exports = {
       const channel = interaction.options.getChannel('channel');
       cfg.automod.antiCompromised.enabled = enabled;
       if (channel) cfg.automod.antiCompromised.channelId = channel.id;
+      save();
       return interaction.reply({ embeds: [successEmbed('Đã cập nhật Anti Compromised', `Anti Compromised: **${enabled ? 'BẬT' : 'TẮT'}**\nKênh cảnh báo: ${cfg.automod.antiCompromised.channelId ? `<#${cfg.automod.antiCompromised.channelId}>` : 'chưa đặt'}`)] });
     }
     if (sub === 'status') {

@@ -1,6 +1,7 @@
 'use strict';
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const config = require('../../../protection/config');
+const { inviteUrl } = require('../../../protection/utils/invite');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -8,7 +9,7 @@ module.exports = {
     .setDescription('Lấy link mời bot vào server'),
   async execute(interaction) {
     const clientId = interaction.client.user.id;
-    const url = `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=8&scope=bot%20applications.commands`;
+    const url = inviteUrl(clientId);
     const embed = new EmbedBuilder()
       .setTitle('📩 Mời Wiki Chan')
       .setColor(config.colors.info)

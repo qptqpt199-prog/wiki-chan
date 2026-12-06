@@ -1,6 +1,6 @@
 'use strict';
 const { SlashCommandBuilder, PermissionsBitField } = require('discord.js');
-const { getGuildConfig } = require('../../protection/store');
+const { getGuildConfig, saveGuildConfig } = require('../../protection/store');
 const { checkStaff } = require('../../protection/utils/permissions');
 const { successEmbed, errorEmbed, baseEmbed } = require('../../protection/utils/embeds');
 const config = require('../../protection/config');
@@ -54,12 +54,14 @@ module.exports = {
     const list = type === 'channel' ? cfg.whitelist.channels : cfg.whitelist.users;
     if (sub === 'add') {
       if (!list.includes(id)) list.push(id);
+      saveGuildConfig(interaction.guild.id);
       return interaction.reply({ embeds: [successEmbed('Đã thêm whitelist', `${label} đã được miễn AutoMod.`)] });
     }
     if (sub === 'remove') {
       const idx = list.indexOf(id);
       if (idx === -1) return interaction.reply({ embeds: [errorEmbed('Không tìm thấy', `${label} không có trong whitelist.`)], ephemeral: true });
       list.splice(idx, 1);
+      saveGuildConfig(interaction.guild.id);
       return interaction.reply({ embeds: [successEmbed('Đã xoá whitelist', `${label} đã bị xoá khỏi whitelist.`)] });
     }
   },

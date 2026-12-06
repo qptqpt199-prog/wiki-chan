@@ -2,13 +2,14 @@
 const { PermissionsBitField } = require('discord.js');
 const { errorEmbed } = require('./embeds');
 const { isStaff } = require('../store');
+const { inviteUrl } = require('./invite');
 
 /** Kiểm tra bot có quyền không, nếu không thì báo lỗi. Trả về true nếu OK. */
 async function checkBotPermission(interaction, permission) {
   const me = interaction.guild.members.me;
   if (!me.permissions.has(permission)) {
     await interaction.reply({
-      embeds: [errorEmbed('Thiếu quyền', `Bot cần quyền **${new PermissionsBitField(permission).toString()}** để làm việc này.`)],
+      embeds: [errorEmbed('Thiếu quyền', `Bot cần quyền **${new PermissionsBitField(permission).toString()}** để làm việc này.\n\nNếu bot thiếu nhiều quyền, mời lại bot bằng link này để cấp **Administrator** (gồm mọi quyền AutoMod):\n${inviteUrl(interaction.client.user.id)}`)],
       ephemeral: true,
     }).catch(() => {});
     return false;

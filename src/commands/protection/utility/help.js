@@ -10,7 +10,7 @@ module.exports = {
     const embed = new EmbedBuilder()
       .setTitle('🛡️ Wiki Chan — Lệnh bảo vệ máy chủ')
       .setColor(config.colors.protection)
-      .setDescription('Bộ lệnh bảo vệ máy chủ kiểu ECHO cho Wiki Chan. Cấu hình bảo vệ chỉ lưu RAM, restart là reset.')
+      .setDescription('Bộ lệnh bảo vệ máy chủ kiểu ECHO cho Wiki Chan. Cấu hình bảo vệ lưu gọn trong MongoDB.')
       .addFields(
         { name: '⚙️ Cấu hình', value: '`/setup` — cấu hình tổng\n`/automod` — bật/tắt Anti-xxx, từ cấm, whitelist\n`/protection` — xem trạng thái bảo vệ\n`/whitelist` — miễn trừ kênh/user' },
         { name: '🔨 Moderation', value: '`/ban` `/tempban` `/softban` `/unban` `/kick`\n`/timeout` `/untimeout` `/warn` `/warnings` `/clearwarn`\n`/purge` `/slowmode` `/lock` `/unlock` `/lockdown` `/unlockall`' },
@@ -18,7 +18,7 @@ module.exports = {
         { name: 'ℹ️ Khác', value: '`/ping` `/help` `/invite`' },
       )
       .setTimestamp()
-      .setFooter({ text: 'Wiki Chan • Cấu hình bảo vệ lưu RAM, restart = reset' });
+      .setFooter({ text: 'Wiki Chan • Cấu hình bảo vệ lưu MongoDB' });
     await interaction.reply({ embeds: [embed], ephemeral: true });
   },
 };

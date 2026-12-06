@@ -1,6 +1,6 @@
 'use strict';
 const { SlashCommandBuilder, PermissionsBitField } = require('discord.js');
-const { getGuildConfig } = require('../../protection/store');
+const { getGuildConfig, saveGuildConfig } = require('../../protection/store');
 const { checkStaff } = require('../../protection/utils/permissions');
 const { successEmbed, errorEmbed, baseEmbed } = require('../../protection/utils/embeds');
 const config = require('../../protection/config');
@@ -34,11 +34,13 @@ module.exports = {
     const cfg = getGuildConfig(interaction.guild.id);
     if (!(await checkStaff(interaction, cfg))) return;
     const sub = interaction.options.getSubcommand();
+    const save = () => saveGuildConfig(interaction.guild.id);
 
     if (sub === 'toggle') {
       const feature = interaction.options.getString('feature', true);
       const enabled = interaction.options.getBoolean('enabled', true);
       cfg.automod[feature].enabled = enabled;
+      save();
       return interaction.reply({ embeds: [successEmbed('Đã cập nhật', `${config.automodFeatureLabels[feature]}: **${enabled ? 'BẬT ✅' : 'TẮT ❌'}**`)] });
     }
     if (sub === 'status') {
@@ -56,18 +58,21 @@ module.exports = {
       if (!word) return interaction.reply({ embeds: [errorEmbed('Thiếu từ', 'Hãy nhập `word`.')], ephemeral: true });
       if (action === 'add') {
         if (!words.includes(word)) words.push(word);
+        save();
         return interaction.reply({ embeds: [successEmbed('Đã thêm từ cấm', `\`${word}\``)] });
       }
       if (action === 'remove') {
         const idx = words.indexOf(word);
         if (idx === -1) return interaction.reply({ embeds: [errorEmbed('Không tìm thấy', `\`${word}\` không có trong danh sách.`)] , ephemeral: true });
         words.splice(idx, 1);
+        save();
         return interaction.reply({ embeds: [successEmbed('Đã xoá từ cấm', `\`${word}\``)] });
       }
     }
     if (sub === 'protecteduser') {
       const user = interaction.options.getUser('user');
       cfg.automod.antiPing.protectedUserId = user ? user.id : null;
+      save();
       return interaction.reply({ embeds: [successEmbed('Đã cập nhật Anti Ping', user ? `User được bảo vệ: ${user}` : 'Đã xoá user được bảo vệ.')] });
     }
   },
