@@ -35,7 +35,7 @@ module.exports = {
           { name: 'Kênh miễn AutoMod', value: cfg.whitelist.channels.length ? cfg.whitelist.channels.map((id) => `<#${id}>`).join('\n') : 'Chưa có' },
           { name: 'User miễn AutoMod', value: cfg.whitelist.users.length ? cfg.whitelist.users.map((id) => `<@${id}>`).join('\n') : 'Chưa có' },
         );
-      return interaction.reply({ embeds: [embed], ephemeral: true });
+      return interaction.reply({ embeds: [embed], flags: 64 });
     }
 
     const type = interaction.options.getString('type', true);
@@ -43,11 +43,11 @@ module.exports = {
     let label = '';
     if (type === 'channel') {
       const ch = interaction.options.getChannel('channel');
-      if (!ch) return interaction.reply({ embeds: [errorEmbed('Thiếu kênh', 'Hãy chọn kênh.')], ephemeral: true });
+      if (!ch) return interaction.reply({ embeds: [errorEmbed('Thiếu kênh', 'Hãy chọn kênh.')], flags: 64 });
       id = ch.id; label = `<#${ch.id}>`;
     } else {
       const user = interaction.options.getUser('user');
-      if (!user) return interaction.reply({ embeds: [errorEmbed('Thiếu user', 'Hãy chọn user.')], ephemeral: true });
+      if (!user) return interaction.reply({ embeds: [errorEmbed('Thiếu user', 'Hãy chọn user.')], flags: 64 });
       id = user.id; label = `${user}`;
     }
 
@@ -59,7 +59,7 @@ module.exports = {
     }
     if (sub === 'remove') {
       const idx = list.indexOf(id);
-      if (idx === -1) return interaction.reply({ embeds: [errorEmbed('Không tìm thấy', `${label} không có trong whitelist.`)], ephemeral: true });
+      if (idx === -1) return interaction.reply({ embeds: [errorEmbed('Không tìm thấy', `${label} không có trong whitelist.`)], flags: 64 });
       list.splice(idx, 1);
       saveGuildConfig(interaction.guild.id);
       return interaction.reply({ embeds: [successEmbed('Đã xoá whitelist', `${label} đã bị xoá khỏi whitelist.`)] });

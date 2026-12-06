@@ -13,12 +13,12 @@ module.exports = {
       .setDescription('Bộ lệnh bảo vệ máy chủ kiểu ECHO cho Wiki Chan. Cấu hình bảo vệ lưu gọn trong MongoDB.')
       .addFields(
         { name: '⚙️ Cấu hình', value: '`/setup` — cấu hình tổng\n`/automod` — bật/tắt Anti-xxx, từ cấm, whitelist\n`/protection` — xem trạng thái bảo vệ\n`/whitelist` — miễn trừ kênh/user' },
-        { name: '🔨 Moderation', value: '`/ban` `/tempban` `/softban` `/unban` `/kick`\n`/timeout` `/untimeout` `/warn` `/warnings` `/clearwarn`\n`/purge` `/slowmode` `/lock` `/unlock` `/lockdown` `/unlockall`' },
+        { name: '🔨 Moderation', value: 'Dùng chức năng mặc định của Discord: chuột phải user → Ban/Kick/Timeout, hoặc AutoMod của server.' },
         { name: '🛡️ Bảo vệ (tự động)', value: 'Anti Ad, Anti Link, Anti Swear, Anti Spam, Anti Everyone, Anti Ping, Anti Ghost Ping, Anti Bot Add, Anti Compromised, Anti Emoji, Anti Caps, Anti Attachment, Anti Mention Spam, Anti Duplicate, Anti Raid, Anti Join Leave, Anti Alt, Anti Nuke, Captcha' },
         { name: 'ℹ️ Khác', value: '`/ping` `/help` `/invite`' },
       )
       .setTimestamp()
       .setFooter({ text: 'Wiki Chan • Cấu hình bảo vệ lưu MongoDB' });
-    await interaction.reply({ embeds: [embed], ephemeral: true });
+    await interaction.reply({ embeds: [embed], flags: 64 });
   },
 };

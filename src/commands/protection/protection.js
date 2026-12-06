@@ -26,6 +26,6 @@ module.exports = {
         { name: 'Log / Mod role', value: `Log: ${cfg.logChannelId ? `<#${cfg.logChannelId}>` : 'chưa đặt'}\nMod role: ${cfg.modRoleId ? `<@&${cfg.modRoleId}>` : 'chưa đặt'}` },
       )
       .setFooter({ text: 'Dùng /setup để cấu hình • Cấu hình bảo vệ lưu MongoDB' });
-    await interaction.reply({ embeds: [embed], ephemeral: true });
+    await interaction.reply({ embeds: [embed], flags: 64 });
   },
 };

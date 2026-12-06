@@ -46,16 +46,16 @@ module.exports = {
     if (sub === 'status') {
       const lines = config.automodFeatures.map((f) => `${cfg.automod[f].enabled ? '✅' : '❌'} **${f}** — ${config.automodFeatureLabels[f]}`);
       const embed = baseEmbed('🛡️ Trạng thái AutoMod', config.colors.automod).setDescription(lines.join('\n'));
-      return interaction.reply({ embeds: [embed], ephemeral: true });
+      return interaction.reply({ embeds: [embed], flags: 64 });
     }
     if (sub === 'words') {
       const action = interaction.options.getString('action', true);
       const word = (interaction.options.getString('word') || '').trim().toLowerCase();
       const words = cfg.automod.antiSwear.words;
       if (action === 'list') {
-        return interaction.reply({ embeds: [baseEmbed('📝 Từ cấm (Anti Swear)', config.colors.automod).setDescription(words.length ? words.map((w) => `\`${w}\``).join(' ') : 'Chưa có từ nào.')], ephemeral: true });
+        return interaction.reply({ embeds: [baseEmbed('📝 Từ cấm (Anti Swear)', config.colors.automod).setDescription(words.length ? words.map((w) => `\`${w}\``).join(' ') : 'Chưa có từ nào.')], flags: 64 });
       }
-      if (!word) return interaction.reply({ embeds: [errorEmbed('Thiếu từ', 'Hãy nhập `word`.')], ephemeral: true });
+      if (!word) return interaction.reply({ embeds: [errorEmbed('Thiếu từ', 'Hãy nhập `word`.')], flags: 64 });
       if (action === 'add') {
         if (!words.includes(word)) words.push(word);
         save();
@@ -63,7 +63,7 @@ module.exports = {
       }
       if (action === 'remove') {
         const idx = words.indexOf(word);
-        if (idx === -1) return interaction.reply({ embeds: [errorEmbed('Không tìm thấy', `\`${word}\` không có trong danh sách.`)] , ephemeral: true });
+        if (idx === -1) return interaction.reply({ embeds: [errorEmbed('Không tìm thấy', `\`${word}\` không có trong danh sách.`)] , flags: 64 });
         words.splice(idx, 1);
         save();
         return interaction.reply({ embeds: [successEmbed('Đã xoá từ cấm', `\`${word}\``)] });

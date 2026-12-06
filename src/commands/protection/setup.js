@@ -153,7 +153,7 @@ module.exports = {
           { name: 'Raid / Nuke / Alt / JoinLeave', value: `Raid: ${cfg.raid.enabled ? '✅' : '❌'} (${cfg.raid.maxJoins}/${cfg.raid.window / 1000}s)\nNuke: ${cfg.antiNuke.enabled ? '✅' : '❌'} (${cfg.antiNuke.limit}/${cfg.antiNuke.window / 1000}s)\nAlt: ${cfg.antiAlt.enabled ? '✅' : '❌'} (<${cfg.antiAlt.minAccountAgeDays} ngày)\nJoinLeave: ${cfg.joinLeave.enabled ? '✅' : '❌'} (>${cfg.joinLeave.maxCycles} vòng)` },
           { name: 'Khác', value: `Captcha: ${cfg.captcha.enabled ? '✅' : '❌'}\nCompromised: ${cfg.automod.antiCompromised.enabled ? '✅' : '❌'} (${cfg.automod.antiCompromised.channelId ? `<#${cfg.automod.antiCompromised.channelId}>` : 'chưa đặt kênh'})\nLog: ${cfg.logChannelId ? `<#${cfg.logChannelId}>` : 'chưa đặt'}\nMod role: ${cfg.modRoleId ? `<@&${cfg.modRoleId}>` : 'chưa đặt'}` },
         );
-      return interaction.reply({ embeds: [embed], ephemeral: true });
+      return interaction.reply({ embeds: [embed], flags: 64 });
     }
   },
 };

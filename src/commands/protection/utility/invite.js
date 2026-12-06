@@ -15,6 +15,6 @@ module.exports = {
       .setColor(config.colors.info)
       .setDescription(`[Bấm vào đây để mời bot](${url})\n\nBot cần các quyền: Manage Messages, Moderate Members, Ban Members, Kick Members, Manage Roles, Manage Channels, View Audit Log.`)
       .setTimestamp();
-    await interaction.reply({ embeds: [embed], ephemeral: true });
+    await interaction.reply({ embeds: [embed], flags: 64 });
   },
 };

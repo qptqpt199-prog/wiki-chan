@@ -72,12 +72,12 @@ async function onMemberJoinCaptcha(member) {
 async function handleVerifyButton(interaction) {
   const userId = interaction.customId.split(':')[1];
   if (interaction.user.id !== userId) {
-    await interaction.reply({ content: '❌ Nút này không dành cho bạn.', ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: '❌ Nút này không dành cho bạn.', flags: 64 }).catch(() => {});
     return;
   }
   const rec = pending.get(userId);
   if (!rec) {
-    await interaction.reply({ content: '❌ Phiên verify đã hết hạn hoặc bạn đã verify rồi.', ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: '❌ Phiên verify đã hết hạn hoặc bạn đã verify rồi.', flags: 64 }).catch(() => {});
     return;
   }
 
@@ -100,7 +100,7 @@ async function handleVerifyModal(interaction) {
   const userId = interaction.customId.split(':')[1];
   const rec = pending.get(userId);
   if (!rec) {
-    await interaction.reply({ content: '❌ Phiên verify đã hết hạn.', ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: '❌ Phiên verify đã hết hạn.', flags: 64 }).catch(() => {});
     return;
   }
   const answer = parseInt(interaction.fields.getTextInputValue('answer'), 10);
@@ -122,7 +122,7 @@ async function handleVerifyModal(interaction) {
         await msg?.delete().catch(() => {});
       }
     } catch {}
-    await interaction.reply({ content: '✅ Xác thực thành công! Chào mừng bạn vào server.', ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: '✅ Xác thực thành công! Chào mừng bạn vào server.', flags: 64 }).catch(() => {});
     await sendLog(guild, cfg, '✅ Verified', `**${interaction.user.tag}** (\`${interaction.user.id}\`) đã qua captcha.`, 0x57f287);
   } else {
     rec.attempts += 1;
@@ -133,9 +133,9 @@ async function handleVerifyModal(interaction) {
         const member = await guild.members.fetch(userId).catch(() => null);
         if (member) await member.kick('Captcha: nhập sai 3 lần').catch(() => {});
       } catch {}
-      await interaction.reply({ content: '❌ Nhập sai 3 lần, bạn đã bị kick khỏi server.', ephemeral: true }).catch(() => {});
+      await interaction.reply({ content: '❌ Nhập sai 3 lần, bạn đã bị kick khỏi server.', flags: 64 }).catch(() => {});
     } else {
-      await interaction.reply({ content: `❌ Sai đáp án (${rec.attempts}/3). Thử lại! Câu hỏi: **${rec.question} = ?**`, ephemeral: true }).catch(() => {});
+      await interaction.reply({ content: `❌ Sai đáp án (${rec.attempts}/3). Thử lại! Câu hỏi: **${rec.question} = ?**`, flags: 64 }).catch(() => {});
     }
   }
 }

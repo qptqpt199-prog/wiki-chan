@@ -10,7 +10,7 @@ async function checkBotPermission(interaction, permission) {
   if (!me.permissions.has(permission)) {
     await interaction.reply({
       embeds: [errorEmbed('Thiếu quyền', `Bot cần quyền **${new PermissionsBitField(permission).toString()}** để làm việc này.\n\nNếu bot thiếu nhiều quyền, mời lại bot bằng link này để cấp **Administrator** (gồm mọi quyền AutoMod):\n${inviteUrl(interaction.client.user.id)}`)],
-      ephemeral: true,
+      flags: 64,
     }).catch(() => {});
     return false;
   }
@@ -23,7 +23,7 @@ async function checkStaff(interaction, cfg) {
   if (!isStaff(member, cfg)) {
     await interaction.reply({
       embeds: [errorEmbed('Không có quyền', 'Lệnh này chỉ dành cho **Ban quản trị / Moderator**.')],
-      ephemeral: true,
+      flags: 64,
     }).catch(() => {});
     return false;
   }
