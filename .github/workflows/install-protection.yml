@@ -1,18 +1,26 @@
 name: Cai bo bao ve tu PSF-Bot
 
-# Chạy thủ công: Actions -> Cai bo bao ve tu PSF-Bot -> Run workflow
+# Chạy thủ công hoặc tự đồng bộ mỗi 5 phút.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
 
 permissions:
   contents: write
+
+concurrency:
+  group: cai-bo-bao-ve-tu-psf
+  cancel-in-progress: false
 
 jobs:
   install:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout wiki-chan
+      - name: Checkout wiki-chan (luôn lấy main mới nhất)
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Tai bo bao ve tu PSF-Bot va gop vao src
         run: |
@@ -27,6 +35,10 @@ jobs:
             exit 1
           fi
           cp -R "$SRC_DIR/wiki-chan-protection/src/." ./src/
+          if [ -f "$SRC_DIR/wiki-chan-protection/install-protection.yml" ]; then
+            mkdir -p .github/workflows
+            cp "$SRC_DIR/wiki-chan-protection/install-protection.yml" .github/workflows/install-protection.yml
+          fi
           echo "Da copy bo bao ve vao src/"
 
       - name: Commit va push
