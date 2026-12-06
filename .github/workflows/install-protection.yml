@@ -34,6 +34,8 @@ jobs:
             echo "Khong tim thay thu muc PSF-Bot"
             exit 1
           fi
+          # Xoá thư mục do PSF quản lý trước để các lệnh đã bỏ cũng biến mất trên wiki.
+          rm -rf src/protection src/commands/protection src/events/protection
           cp -R "$SRC_DIR/wiki-chan-protection/src/." ./src/
           if [ -f "$SRC_DIR/wiki-chan-protection/install-protection.yml" ]; then
             mkdir -p .github/workflows
